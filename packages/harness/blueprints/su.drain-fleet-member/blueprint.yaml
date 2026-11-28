@@ -10,4 +10,4 @@ contributions:
     source: fixed
     refresh: source-change
     inputKind: prompt-file
-    ref: practice:su.drain-fleet-member
+    ref: su.drain-fleet-member:practice
