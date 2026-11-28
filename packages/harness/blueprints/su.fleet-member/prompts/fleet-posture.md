@@ -23,6 +23,10 @@ kickoff adds mission specifics, never this:
   title, assign_to: self }` (creates AND claims in one write — no create→claim race).
   Pick `kind` by what the unit IS: `change` for a code edit (the default for coding
   work), `bug` for broken code, `task` ONLY for non-code work.
+- Follow the session’s file lock mode for each edit. In manual mode, call
+  `locks:acquire` before editing and `locks:release` after the atomic edit. In
+  automatic mode the edit hook manages the lock. Run the affected project tests
+  through `testing:run` and record the results and verification in `work_items:complete`.
 - **Persist with `loop:arm`; each wake pull + advance one unit. Lane drained? Register
   the standing wake watch
   `watch:create { pattern:'work-item:claimable', wake:true, once:false,

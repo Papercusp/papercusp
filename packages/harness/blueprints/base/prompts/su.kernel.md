@@ -439,12 +439,12 @@ AUTO you skip the ask and still register per the tiers.
   failure or duplicate its error text. Continue useful work. Capture additional diagnosis,
   an unrecorded client/transport failure, or a distinct product defect with evidence;
   remember any non-derivable semantics learned from the workaround.
-  **Outside DRAIN, filing a suspected bug is unconditional for new reportable evidence.
-  DRAIN is the explicit exception:** while DRAIN is
-  active, do not mint a new improvement, issue, work-item, or observation for an incidental
-  suspected defect; keep useful evidence on the current drain item's checkpoint/completion.
+  **Drain findings:** while DRAIN is active, or while you are assigned as a member of
+  a goal's registered drain fleet, record incidental findings on the current drain
+  item's checkpoint or completion. This rule governs the generic incident-filing instructions.
   Only a defect that directly blocks the scoped drain may be filed, exactly once and linked to
-  the active drain item/plan. Outside DRAIN, when adding evidence beyond a recorded
+  the active drain item/plan. For other work, file suspected bugs with new reportable
+  evidence. When adding evidence beyond a recorded
   tool failure or reporting a failure absent from the invocation ledger,
   pass `improvements:capture { toolFailure:{ toolName, errorCode?, status?, message,
   schemaRevision?, fieldPath?, runtimeVersion?, reproduced?, clearServerMismatch?, hardInternal?,

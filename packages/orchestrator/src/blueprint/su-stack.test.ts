@@ -128,7 +128,11 @@ test('composeSuStackSource — binding a fleet posture renders it between domain
 test('regular members receive the scheduler and evidence rules', () => {
   const binding = suSessionBinding({ fleetRole: 'member', fleetFamily: 'plan' });
   const member = composeSuStackSource({ harnessDir, binding });
-  assert.ok(member.order.some((document) => document.id === 'su.fleet-member'));
+  const posture = suStackDocuments({ harnessDir, binding }).docs.find(doc => doc.id === 'su.fleet-member');
+  assert.ok(posture);
+  for (const action of ['scheduler:get_next', 'locks:acquire', 'locks:release', 'testing:run', 'work_items:complete']) {
+    assert.ok(posture.text.includes(action), `recovered member posture must include ${action}`);
+  }
   assert.ok(member.text.includes('PULL work via `scheduler:get_next`'));
   assert.ok(member.text.includes('`locks:acquire` before the edit'));
   assert.ok(member.text.includes('`work_items:complete'));
