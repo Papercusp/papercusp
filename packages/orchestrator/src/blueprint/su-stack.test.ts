@@ -125,6 +125,35 @@ test('composeSuStackSource — binding a fleet posture renders it between domain
 
 // ── P-012: the binding + the stack-mutation primitive over the real tree ──────
 
+test('regular members receive the scheduler and evidence rules', () => {
+  const binding = suSessionBinding({ fleetRole: 'member', fleetFamily: 'plan' });
+  const member = composeSuStackSource({ harnessDir, binding });
+  assert.ok(member.order.some((document) => document.id === 'su.fleet-member'));
+  assert.ok(member.text.includes('PULL work via `scheduler:get_next`'));
+  assert.ok(member.text.includes('`locks:acquire` before the edit'));
+  assert.ok(member.text.includes('`work_items:complete'));
+  assert.ok(member.text.includes('testsRun, testResult, verifiedHow, filesChanged'));
+  assert.ok(!member.text.includes('## Working as a drain fleet member'));
+});
+
+test('named and goal drain assignments add the same practice to the worker posture', () => {
+  for (const session of [
+    { fleetRole: 'member', modes: ['auto', 'drain'] },
+    { fleetRole: 'member', modes: ['auto'], fleetFamily: 'drain' as const },
+  ]) {
+    const binding = suSessionBinding(session);
+    const rendered = composeSuStackSource({ harnessDir, binding });
+    const ids = rendered.order.map((doc) => doc.id);
+    assert.ok(ids.includes('su.fleet-member') && ids.includes('su.drain-fleet-member'));
+    assert.ok(ids.includes('su.mode-auto') && !ids.includes('su.mode-drain'));
+    assert.ok(rendered.text.includes("Record each incidental finding on the current drain item's checkpoint or completion"));
+    assert.ok(rendered.text.includes('File a blocker only when it directly prevents the admitted drain from progressing'));
+    assert.ok(rendered.text.includes('exactly one linked blocker'));
+  }
+  const leader = bindingRefs(suSessionBinding({ fleetRole: 'leader', fleetFamily: 'drain', modes: ['drain'] }));
+  assert.ok(leader.includes('objective:su.mode-drain') && !leader.includes('practice:su.drain-fleet-member'));
+});
+
 test('suSessionBinding / suEffectiveBinding — presence fleet_role derives the posture layer; the static layers are implied; posture sugar and an explicit binding must agree', () => {
   assert.deepEqual(bindingRefs(suSessionBinding({ fleetRole: null })), []);
   assert.deepEqual(bindingRefs(suSessionBinding({ fleetRole: 'Leader' })), ['fleet-posture:su.fleet-leader']);

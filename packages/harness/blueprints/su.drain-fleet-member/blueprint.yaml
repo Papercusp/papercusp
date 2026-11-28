@@ -1,0 +1,13 @@
+id: su.drain-fleet-member
+extends: su.fleet-member
+version: 0.1.0
+description: A fleet member assigned to drain a scoped work queue.
+slots:
+  - slot: practice
+contributions:
+  - id: drain-member-practice
+    purpose: prompt
+    source: fixed
+    refresh: source-change
+    inputKind: prompt-file
+    ref: practice:su.drain-fleet-member

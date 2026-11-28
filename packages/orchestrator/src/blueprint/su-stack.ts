@@ -164,23 +164,40 @@ export function suPostureBinding(role: FleetPostureRole | null | undefined): Sta
   return normalizeStackBinding(role ? [suPostureLayer(role)] : []);
 }
 
+const drainMemberPractice = {
+  id: 'su.drain-fleet-member',
+  slot: 'practice' as const,
+  path: 'blueprints/su.drain-fleet-member/prompts/practice.md',
+};
+
 /**
  * The binding a live session's EXISTING facts imply — presence's `fleet_role` today,
  * the mode axes once P-021 supplies documents for them. This is the whole "no new
  * table" of P-012: the binding is derived, and the control anchor projects it.
  */
 export function suSessionBinding(
-  session: { fleetRole?: string | null; modes?: readonly string[] | null; outsidePlan?: boolean },
+  session: {
+    fleetRole?: string | null;
+    /** From the registered fleet assignment. A goal's drain fleet can run without the named mode. */
+    fleetFamily?: 'plan' | 'drain' | null;
+    modes?: readonly string[] | null;
+    outsidePlan?: boolean;
+  },
   modeCatalog?: ModeCatalogSnapshot,
 ): StackBinding {
   const layers: BoundLayer[] = [];
   const role = (session.fleetRole ?? '').trim().toLowerCase();
   if (role === 'leader' || role === 'member') layers.push(suPostureLayer(role, session.outsidePlan));
+  const modes = (session.modes ?? []).map((mode) => mode.trim().toLowerCase());
+  const drainMember = role === 'member' && (session.fleetFamily === 'drain' || modes.includes('drain'));
+  if (drainMember) layers.push({ slot: drainMemberPractice.slot, id: drainMemberPractice.id });
   // P-021: the ACTIVE registry modes (`agent_modes`, implication closure already applied by
   // the registry write) bind one mode-axis identity per axis — `su.mode-auto` on
   // `autonomy`, … — additive ACROSS axes, exclusive WITHIN one (D-008 amendment). Modes
   // without an authored definition bind nothing; GOAL/GRADE/TEST now have axes.
-  layers.push(...suModeLayers(session.modes, modeCatalog));
+  // DRAIN's objective describes fleet leadership. The member practice supplies the worker
+  // instructions while the registry continues to own mode state and authority.
+  layers.push(...suModeLayers(drainMember ? modes.filter((mode) => mode !== 'drain') : modes, modeCatalog));
   return normalizeStackBinding(layers);
 }
 
@@ -350,14 +367,15 @@ export function suBoundLayerDocument(
   const outsidePosture = layer.id === 'su.outside-fleet-member' || layer.id === 'su.outside-fleet-leader'
     ? { id: layer.id, slot: 'fleet-posture' as const, path: `blueprints/${layer.id}/prompts/fleet-posture.md` }
     : null;
-  const authored = mode ?? audience ?? outsidePosture;
+  const practice = layer.id === drainMemberPractice.id ? drainMemberPractice : null;
+  const authored = mode ?? audience ?? outsidePosture ?? practice;
   if (authored) {
     if (authored.slot !== layer.slot) return null;
     const roots = resolve?.identityRoots ?? [harnessRoot()];
     const hit = resolveSuIdentityDocument(authored, roots);
     if (!hit) {
       throw new Error(
-        `su-stack: ${mode ? 'mode' : outsidePosture ? 'fleet-posture' : 'audience'} identity document for "${layer.slot}:${layer.id}" (${authored.path}) exists in none of the identity roots [${roots.join(', ')}] — the identity is not installed in any tier`,
+        `su-stack: ${mode ? 'mode' : authored.slot} identity document for "${layer.slot}:${layer.id}" (${authored.path}) exists in none of the identity roots [${roots.join(', ')}] — the identity is not installed in any tier`,
       );
     }
     return {
