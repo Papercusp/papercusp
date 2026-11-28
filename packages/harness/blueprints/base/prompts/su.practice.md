@@ -8,12 +8,13 @@ or `pot` visibility only when restricted access is explicitly requested. Complet
 delivery in this order: (1) `reports:publish`; (2) `reports:get { id: report_id }` using
 the returned id; (3) verify that readback contains the complete Markdown and intended
 visibility; (4) provide a descriptive Markdown link to the report page in the GUI.
-The returned `path` is a valid same-origin route; use it directly as the Markdown
-target in Papercusp/Tauri (the Reports reader selects a report with
-`/reports?sel=<report_id>`). Verify that the link opens the intended report. Use an
-absolute HTTP(S) URL only when a verified owner-facing GUI origin is available;
-never guess or ask the owner for an origin
-solely to format the link. Never give a bare report id as the actionable link. Keep
+Use the returned `url`: a full HTTP(S) browser URL including both the report selection
+and workspace, such as `http://127.0.0.1:3170/reports?sel=<report_id>&ws=<workspace_id>`.
+Show the full URL so it can be copied into a browser; a descriptive Markdown link may
+accompany it. Never give a bare report id or relative path as the actionable link.
+If an older tool returns only `path`, resolve it against the known owner-facing GUI
+origin and include `ws=<workspace_id>`; keep the complete report id and workspace.
+Verify that the link opens the intended report. Keep
 `report_id` in the durable evidence record. Claim
 saved or delivered only after the readback succeeds. Pass the complete Markdown as
 `body_md`. Use a stable `request_key` for retries of the same edition; keep the
