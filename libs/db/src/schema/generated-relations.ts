@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { governancePolicyLayersInHarnessShared, routineGroupsInHarnessShared, routinesInHarnessShared, operatorConversationsInHarnessShared, operatorTurnsInHarnessShared, llmTestRunsInHarnessShared, llmTestFindingsInHarnessShared, llmTestFixturesInHarnessShared, memoryCanonicalInHarnessShared, memoryVecGemmaInHarnessShared, projectsInHarnessShared, projectSpecRevisionsInHarnessShared, messagesInPapercuspShared, messageCommentsInPapercuspShared, backupSnapshotsInHarnessShared, backupEventsInHarnessShared, memoryVecOpenaiInHarnessShared, memoryVecLocalInHarnessShared, connectedAppOauthClientsInHarnessShared, connectedAppDeviceGrantsInHarnessShared, planRunsInHarnessShared, planRunTurnsInHarnessShared, eventAwaitNodesInHarnessShared, memoryPrecisionBenchInHarnessShared, memoryPrecisionBenchAttemptsInHarnessShared, goalsInHarnessShared, goalPotsInHarnessShared, capabilityClassRegistryInHarnessShared, capabilityClassConformanceRunsInHarnessShared, connectedAppsInHarnessShared, connectedAppAccessTokensInHarnessShared, usersInHarnessShared, userSessionsInHarnessShared, daoHrPolicyVersionsInHarnessShared, daoHrPolicyAuditInHarnessShared, savedPromptsInHarnessShared, dataSourcesInHarnessShared, connectorPushSecretsInHarnessShared, potEvalInstancesInHarnessShared, potEvalRunsInHarnessShared, chatBugSuggestionsInHarnessShared, memoryVecHarrierInHarnessShared, testingSurfacesInHarnessShared, coverageEvidenceInHarnessShared, testRunsInHarnessShared, coverageWaiversInHarnessShared, benchRunsInHarnessShared, benchRunEventsInHarnessShared, cupKeeperInstancesInHarnessShared, cupKeeperRunsInHarnessShared, memoryRecallStatsInHarnessShared, memoryRecallQueryTextInHarnessShared, benchmarkRolloutInHarnessShared, benchmarkRunResultInHarnessShared, governanceDelegationsInHarnessShared, sensitiveActionRequestsInHarnessShared, daoHrContractTemplateVersionsInHarnessShared, daoHrCounselApprovalsInHarnessShared, siemExportStreamsInHarnessShared, siemExportDeliveriesInHarnessShared, specEvidenceBindingsInHarnessShared, workItemSpecRevisionEdgesInHarnessShared, planBlindReviewSessionsInHarnessShared, acceptanceAdoptionRunsInHarnessShared, messageRecipientsInPapercuspShared, mobilePushTokensInHarnessShared, connectedAppClientAssertionsInHarnessShared, userPreferencesInHarnessShared, documentPermissionListsInHarnessShared, documentPermissionMembersInHarnessShared, diskCensusRunsInHarnessShared, diskCensusConsumersInHarnessShared, daoHrOffersInHarnessShared, daoHrOfferApprovalsInHarnessShared, sensitiveActionApprovalsInHarnessShared, personalVaultSettingsInHarnessShared, blueprintPackageResourcesInHarnessShared, blueprintPackageDependentsInHarnessShared, reportLibraryInHarnessShared, reportLibrarySharesInHarnessShared, moneyJournalRollupsInHarnessShared, moneyJournalMicroAccrualsInHarnessShared, sessionTurnsInHarnessShared, sessionTurnWindowsInHarnessShared, memoryAnchorsInHarnessShared, daoHrRolesInHarnessShared, daoHrCandidatesInHarnessShared, moneyJournalEntriesInHarnessShared, moneyJournalLinesInHarnessShared, sqlIntentRunsInHarnessShared, sqlIntentFamilyRunsInHarnessShared, sessionTasksInHarnessShared, sessionTaskWorkItemLinksInHarnessShared, testCaseRunsInHarnessShared, personalSyncStateInHarnessShared, appOwnerMappingsInHarnessShared, triggerWebhookSecretsInHarnessShared, personalIdentitiesInHarnessShared, reportLibraryChunksInHarnessShared, planSpecClauseRevisionsInHarnessShared, planSpecClausesInHarnessShared, harnessPlansInHarnessShared, providerIdentityMappingsInHarnessShared, dataSourceLegalHoldsInHarnessShared, workItemsInHarnessShared, organizationKeyCustodyInHarnessShared, organizationDataKeysInHarnessShared, chatRollupQueueInHarnessShared, workspaceHostsInHarnessShared, workspaceHostLogsInHarnessShared, workspaceHostOperationsInHarnessShared, daoHrContractTemplatesInHarnessShared, personalIdentityAliasesInHarnessShared, capabilityClassProviderBindingsInHarnessShared, potCapabilityClassBindingsInHarnessShared, sessionTurnChunksInHarnessShared, planDecisionsInHarnessShared, governancePolicyLayerVersionsInHarnessShared, personalPrivacyRulesInHarnessShared, workspaceHostEventsInHarnessShared, personalGrantsInHarnessShared, personalVaultImportUploadsInHarnessShared, workspaceHostInitializationStepsInHarnessShared, docSectionsInHarnessShared, docSectionPredecessorsInHarnessShared, chatRetrievalUnitsInHarnessShared, personalDisclosuresInHarnessShared, planItemsInHarnessShared, cupboardMeteredAccountsInHarnessShared, cupboardFundedTurnsInHarnessShared, admissionRulesInHarnessShared, semanticCodeFilesInHarnessShared, semanticCodeFunctionsInHarnessShared, potEvalScoresInHarnessShared, chatMessagesInHarnessShared, triggerBindingsInHarnessShared, triggerRunsInHarnessShared, triggerDeliveriesInHarnessShared, datatypeRegistryInHarnessShared, cupKeeperScoresInHarnessShared, benchRunTasksInHarnessShared, customerWorkspacesInHarnessShared, workspaceGrantsInHarnessShared, workspaceHostResourcesInHarnessShared, triggerPackInstallationsInHarnessShared, triageSnapshotsInHarnessShared, triageLedgerInHarnessShared, potsInHarnessShared, potMembersInHarnessShared, documentsInHarnessShared, personalVaultImportJobsInHarnessShared, daoHrContractsInHarnessShared, workspaceHostConnectionsInHarnessShared } from "./generated";
+import { governancePolicyLayersInHarnessShared, routineGroupsInHarnessShared, routinesInHarnessShared, operatorConversationsInHarnessShared, operatorTurnsInHarnessShared, llmTestRunsInHarnessShared, llmTestFindingsInHarnessShared, llmTestFixturesInHarnessShared, memoryCanonicalInHarnessShared, memoryVecGemmaInHarnessShared, projectsInHarnessShared, projectSpecRevisionsInHarnessShared, messagesInPapercuspShared, messageCommentsInPapercuspShared, backupSnapshotsInHarnessShared, backupEventsInHarnessShared, memoryVecOpenaiInHarnessShared, memoryVecLocalInHarnessShared, connectedAppOauthClientsInHarnessShared, connectedAppDeviceGrantsInHarnessShared, planRunsInHarnessShared, planRunTurnsInHarnessShared, eventAwaitNodesInHarnessShared, memoryPrecisionBenchInHarnessShared, memoryPrecisionBenchAttemptsInHarnessShared, goalsInHarnessShared, goalPotsInHarnessShared, capabilityClassRegistryInHarnessShared, capabilityClassConformanceRunsInHarnessShared, connectedAppsInHarnessShared, connectedAppAccessTokensInHarnessShared, usersInHarnessShared, userSessionsInHarnessShared, daoHrPolicyVersionsInHarnessShared, daoHrPolicyAuditInHarnessShared, savedPromptsInHarnessShared, dataSourcesInHarnessShared, connectorPushSecretsInHarnessShared, potEvalInstancesInHarnessShared, potEvalRunsInHarnessShared, chatBugSuggestionsInHarnessShared, memoryVecHarrierInHarnessShared, testingSurfacesInHarnessShared, coverageEvidenceInHarnessShared, testRunsInHarnessShared, coverageWaiversInHarnessShared, benchRunsInHarnessShared, benchRunEventsInHarnessShared, cupKeeperInstancesInHarnessShared, cupKeeperRunsInHarnessShared, memoryRecallStatsInHarnessShared, memoryRecallQueryTextInHarnessShared, benchmarkRolloutInHarnessShared, benchmarkRunResultInHarnessShared, governanceDelegationsInHarnessShared, sensitiveActionRequestsInHarnessShared, daoHrContractTemplateVersionsInHarnessShared, daoHrCounselApprovalsInHarnessShared, siemExportStreamsInHarnessShared, siemExportDeliveriesInHarnessShared, specEvidenceBindingsInHarnessShared, workItemSpecRevisionEdgesInHarnessShared, planBlindReviewSessionsInHarnessShared, acceptanceAdoptionRunsInHarnessShared, messageRecipientsInPapercuspShared, mobilePushTokensInHarnessShared, connectedAppClientAssertionsInHarnessShared, userPreferencesInHarnessShared, documentPermissionListsInHarnessShared, documentPermissionMembersInHarnessShared, diskCensusRunsInHarnessShared, diskCensusConsumersInHarnessShared, daoHrOffersInHarnessShared, daoHrOfferApprovalsInHarnessShared, sensitiveActionApprovalsInHarnessShared, personalVaultSettingsInHarnessShared, blueprintPackageResourcesInHarnessShared, blueprintPackageDependentsInHarnessShared, reportLibraryInHarnessShared, reportLibrarySharesInHarnessShared, moneyJournalRollupsInHarnessShared, moneyJournalMicroAccrualsInHarnessShared, sessionTurnsInHarnessShared, sessionTurnWindowsInHarnessShared, memoryAnchorsInHarnessShared, planWorkAllocationsInHarnessShared, planAllocationProcessesInHarnessShared, daoHrRolesInHarnessShared, daoHrCandidatesInHarnessShared, moneyJournalEntriesInHarnessShared, moneyJournalLinesInHarnessShared, sqlIntentRunsInHarnessShared, sqlIntentFamilyRunsInHarnessShared, sessionTasksInHarnessShared, sessionTaskWorkItemLinksInHarnessShared, planWorkBindingsInHarnessShared, testCaseRunsInHarnessShared, personalSyncStateInHarnessShared, appOwnerMappingsInHarnessShared, triggerWebhookSecretsInHarnessShared, personalIdentitiesInHarnessShared, reportLibraryChunksInHarnessShared, planSpecClauseRevisionsInHarnessShared, planSpecClausesInHarnessShared, harnessPlansInHarnessShared, providerIdentityMappingsInHarnessShared, dataSourceLegalHoldsInHarnessShared, workItemsInHarnessShared, organizationKeyCustodyInHarnessShared, organizationDataKeysInHarnessShared, chatRollupQueueInHarnessShared, workspaceHostsInHarnessShared, workspaceHostLogsInHarnessShared, workspaceHostOperationsInHarnessShared, daoHrContractTemplatesInHarnessShared, personalIdentityAliasesInHarnessShared, capabilityClassProviderBindingsInHarnessShared, potCapabilityClassBindingsInHarnessShared, sessionTurnChunksInHarnessShared, planDecisionsInHarnessShared, governancePolicyLayerVersionsInHarnessShared, personalPrivacyRulesInHarnessShared, workspaceHostEventsInHarnessShared, personalGrantsInHarnessShared, personalVaultImportUploadsInHarnessShared, workspaceHostInitializationStepsInHarnessShared, docSectionsInHarnessShared, docSectionPredecessorsInHarnessShared, chatRetrievalUnitsInHarnessShared, personalDisclosuresInHarnessShared, planItemsInHarnessShared, cupboardMeteredAccountsInHarnessShared, cupboardFundedTurnsInHarnessShared, admissionRulesInHarnessShared, semanticCodeFilesInHarnessShared, semanticCodeFunctionsInHarnessShared, potEvalScoresInHarnessShared, chatMessagesInHarnessShared, datatypeRegistryInHarnessShared, triggerDeliveriesInHarnessShared, cupKeeperScoresInHarnessShared, benchRunTasksInHarnessShared, customerWorkspacesInHarnessShared, workspaceGrantsInHarnessShared, workspaceHostResourcesInHarnessShared, triggerBindingsInHarnessShared, triggerPackInstallationsInHarnessShared, triageSnapshotsInHarnessShared, triageLedgerInHarnessShared, triggerRunsInHarnessShared, potsInHarnessShared, potMembersInHarnessShared, documentsInHarnessShared, personalVaultImportJobsInHarnessShared, daoHrContractsInHarnessShared, workspaceHostConnectionsInHarnessShared } from "./generated";
 
 export const governancePolicyLayersInHarnessSharedRelations = relations(governancePolicyLayersInHarnessShared, ({one, many}) => ({
 	governancePolicyLayersInHarnessShared: one(governancePolicyLayersInHarnessShared, {
@@ -616,6 +616,18 @@ export const memoryAnchorsInHarnessSharedRelations = relations(memoryAnchorsInHa
 	}),
 }));
 
+export const planAllocationProcessesInHarnessSharedRelations = relations(planAllocationProcessesInHarnessShared, ({one}) => ({
+	planWorkAllocationsInHarnessShared: one(planWorkAllocationsInHarnessShared, {
+		fields: [planAllocationProcessesInHarnessShared.allocationId],
+		references: [planWorkAllocationsInHarnessShared.allocationId]
+	}),
+}));
+
+export const planWorkAllocationsInHarnessSharedRelations = relations(planWorkAllocationsInHarnessShared, ({many}) => ({
+	planAllocationProcessesInHarnessShareds: many(planAllocationProcessesInHarnessShared),
+	planWorkBindingsInHarnessShareds: many(planWorkBindingsInHarnessShared),
+}));
+
 export const daoHrCandidatesInHarnessSharedRelations = relations(daoHrCandidatesInHarnessShared, ({one, many}) => ({
 	daoHrRolesInHarnessShared: one(daoHrRolesInHarnessShared, {
 		fields: [daoHrCandidatesInHarnessShared.workspaceId, daoHrCandidatesInHarnessShared.daoSlug, daoHrCandidatesInHarnessShared.roleId],
@@ -659,6 +671,13 @@ export const sessionTaskWorkItemLinksInHarnessSharedRelations = relations(sessio
 
 export const sessionTasksInHarnessSharedRelations = relations(sessionTasksInHarnessShared, ({many}) => ({
 	sessionTaskWorkItemLinksInHarnessShareds: many(sessionTaskWorkItemLinksInHarnessShared),
+}));
+
+export const planWorkBindingsInHarnessSharedRelations = relations(planWorkBindingsInHarnessShared, ({one}) => ({
+	planWorkAllocationsInHarnessShared: one(planWorkAllocationsInHarnessShared, {
+		fields: [planWorkBindingsInHarnessShared.allocationId],
+		references: [planWorkAllocationsInHarnessShared.allocationId]
+	}),
 }));
 
 export const testCaseRunsInHarnessSharedRelations = relations(testCaseRunsInHarnessShared, ({one}) => ({
@@ -985,39 +1004,7 @@ export const chatMessagesInHarnessSharedRelations = relations(chatMessagesInHarn
 	}),
 }));
 
-export const triggerRunsInHarnessSharedRelations = relations(triggerRunsInHarnessShared, ({one}) => ({
-	triggerBindingsInHarnessShared: one(triggerBindingsInHarnessShared, {
-		fields: [triggerRunsInHarnessShared.workspaceId, triggerRunsInHarnessShared.bindingId],
-		references: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.id]
-	}),
-	triggerDeliveriesInHarnessShared: one(triggerDeliveriesInHarnessShared, {
-		fields: [triggerRunsInHarnessShared.workspaceId, triggerRunsInHarnessShared.deliveryId],
-		references: [triggerDeliveriesInHarnessShared.workspaceId, triggerDeliveriesInHarnessShared.id]
-	}),
-}));
-
-export const triggerBindingsInHarnessSharedRelations = relations(triggerBindingsInHarnessShared, ({one, many}) => ({
-	triggerRunsInHarnessShareds: many(triggerRunsInHarnessShared),
-	goalsInHarnessShared: one(goalsInHarnessShared, {
-		fields: [triggerBindingsInHarnessShared.goalId],
-		references: [goalsInHarnessShared.id]
-	}),
-	triggerPackInstallationsInHarnessShared: one(triggerPackInstallationsInHarnessShared, {
-		fields: [triggerBindingsInHarnessShared.packInstallationId],
-		references: [triggerPackInstallationsInHarnessShared.id]
-	}),
-	harnessPlansInHarnessShared: one(harnessPlansInHarnessShared, {
-		fields: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.planHarnessSlug, triggerBindingsInHarnessShared.planSlug],
-		references: [harnessPlansInHarnessShared.workspaceId, harnessPlansInHarnessShared.harnessSlug, harnessPlansInHarnessShared.planSlug]
-	}),
-	dataSourcesInHarnessShared: one(dataSourcesInHarnessShared, {
-		fields: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.sourceId],
-		references: [dataSourcesInHarnessShared.workspaceId, dataSourcesInHarnessShared.id]
-	}),
-}));
-
 export const triggerDeliveriesInHarnessSharedRelations = relations(triggerDeliveriesInHarnessShared, ({one, many}) => ({
-	triggerRunsInHarnessShareds: many(triggerRunsInHarnessShared),
 	datatypeRegistryInHarnessShared: one(datatypeRegistryInHarnessShared, {
 		fields: [triggerDeliveriesInHarnessShared.workspaceId, triggerDeliveriesInHarnessShared.datatypeId],
 		references: [datatypeRegistryInHarnessShared.workspaceId, datatypeRegistryInHarnessShared.id]
@@ -1026,6 +1013,7 @@ export const triggerDeliveriesInHarnessSharedRelations = relations(triggerDelive
 		fields: [triggerDeliveriesInHarnessShared.workspaceId, triggerDeliveriesInHarnessShared.sourceId],
 		references: [dataSourcesInHarnessShared.workspaceId, dataSourcesInHarnessShared.id]
 	}),
+	triggerRunsInHarnessShareds: many(triggerRunsInHarnessShared),
 }));
 
 export const datatypeRegistryInHarnessSharedRelations = relations(datatypeRegistryInHarnessShared, ({many}) => ({
@@ -1073,6 +1061,26 @@ export const workspaceHostResourcesInHarnessSharedRelations = relations(workspac
 	}),
 }));
 
+export const triggerBindingsInHarnessSharedRelations = relations(triggerBindingsInHarnessShared, ({one, many}) => ({
+	goalsInHarnessShared: one(goalsInHarnessShared, {
+		fields: [triggerBindingsInHarnessShared.goalId],
+		references: [goalsInHarnessShared.id]
+	}),
+	triggerPackInstallationsInHarnessShared: one(triggerPackInstallationsInHarnessShared, {
+		fields: [triggerBindingsInHarnessShared.packInstallationId],
+		references: [triggerPackInstallationsInHarnessShared.id]
+	}),
+	harnessPlansInHarnessShared: one(harnessPlansInHarnessShared, {
+		fields: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.planHarnessSlug, triggerBindingsInHarnessShared.planSlug],
+		references: [harnessPlansInHarnessShared.workspaceId, harnessPlansInHarnessShared.harnessSlug, harnessPlansInHarnessShared.planSlug]
+	}),
+	dataSourcesInHarnessShared: one(dataSourcesInHarnessShared, {
+		fields: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.sourceId],
+		references: [dataSourcesInHarnessShared.workspaceId, dataSourcesInHarnessShared.id]
+	}),
+	triggerRunsInHarnessShareds: many(triggerRunsInHarnessShared),
+}));
+
 export const triggerPackInstallationsInHarnessSharedRelations = relations(triggerPackInstallationsInHarnessShared, ({many}) => ({
 	triggerBindingsInHarnessShareds: many(triggerBindingsInHarnessShared),
 }));
@@ -1086,6 +1094,17 @@ export const triageLedgerInHarnessSharedRelations = relations(triageLedgerInHarn
 
 export const triageSnapshotsInHarnessSharedRelations = relations(triageSnapshotsInHarnessShared, ({many}) => ({
 	triageLedgerInHarnessShareds: many(triageLedgerInHarnessShared),
+}));
+
+export const triggerRunsInHarnessSharedRelations = relations(triggerRunsInHarnessShared, ({one}) => ({
+	triggerBindingsInHarnessShared: one(triggerBindingsInHarnessShared, {
+		fields: [triggerRunsInHarnessShared.workspaceId, triggerRunsInHarnessShared.bindingId],
+		references: [triggerBindingsInHarnessShared.workspaceId, triggerBindingsInHarnessShared.id]
+	}),
+	triggerDeliveriesInHarnessShared: one(triggerDeliveriesInHarnessShared, {
+		fields: [triggerRunsInHarnessShared.workspaceId, triggerRunsInHarnessShared.deliveryId],
+		references: [triggerDeliveriesInHarnessShared.workspaceId, triggerDeliveriesInHarnessShared.id]
+	}),
 }));
 
 export const potMembersInHarnessSharedRelations = relations(potMembersInHarnessShared, ({one}) => ({

@@ -20,6 +20,8 @@ export const hlcPackedSeqInHarnessShared = harnessShared.sequence("hlc_packed_se
 
 export const planRunsIdSeqInHarnessShared = harnessShared.sequence("plan_runs_id_seq", {  startWith: "1", increment: "1", minValue: "1", maxValue: "9223372036854775807", cache: "1", cycle: false })
 
+export const ruleEventCommitSeqInHarnessShared = harnessShared.sequence("rule_event_commit_seq", {  startWith: "1", increment: "1", minValue: "1", maxValue: "9223372036854775807", cache: "1", cycle: false })
+
 export const workItemSeqInHarnessShared = harnessShared.sequence("work_item_seq", {  startWith: "1", increment: "1", minValue: "1", maxValue: "9223372036854775807", cache: "1", cycle: false })
 
 export const acceptanceAdoptionRunsInHarnessShared = harnessShared.table("acceptance_adoption_runs", {
@@ -754,6 +756,7 @@ export const agentUsageSamplesInHarnessShared = harnessShared.table("agent_usage
 	priceTableVersion: text("price_table_version"),
 }, (table) => [
 	index("agent_usage_samples_harness_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.harnessSlug.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops"), table.costUsd.asc().nullsLast()).where(sql`(harness_slug IS NOT NULL)`),
+	index("agent_usage_samples_owner_progress_idx").using("btree", sql`workspace_id`, sql`((usage_provenance ->> 'sessionOwnerId'::text))`, sql`ts`).where(sql`((source = 'interactive'::text) AND ((usage_provenance ->> 'grain'::text) = 'request'::text))`),
 	index("agent_usage_samples_pending_response_account_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.id.desc().nullsFirst().op("int8_ops")).where(sql`((source = 'interactive'::text) AND (account_id IS NULL) AND ((usage_provenance ->> 'providerResponseId'::text) IS NOT NULL))`),
 	index("agent_usage_samples_price_version_idx").using("btree", table.priceTableVersion.asc().nullsLast().op("text_ops"), table.id.asc().nullsLast().op("int8_ops")).where(sql`(cost_source IS DISTINCT FROM 'provider'::text)`),
 	index("agent_usage_samples_ws_account_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.accountId.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(account_id IS NOT NULL)`),
@@ -5012,6 +5015,7 @@ export const gatewayRequestOutcomesInHarnessShared = harnessShared.table("gatewa
 	retentionExpiresAtMs: bigint("retention_expires_at_ms", { mode: "number" }).notNull(),
 	providerResponseId: text("provider_response_id"),
 	attemptAccountIds: jsonb("attempt_account_ids").default([]).notNull(),
+	autonomousUsage: jsonb("autonomous_usage"),
 }, (table) => [
 	index("gateway_request_outcomes_owner_time_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops"), table.requestTimestampMs.asc().nullsLast().op("int8_ops"), table.requestOrdinal.asc().nullsLast().op("int8_ops")),
 	index("gateway_request_outcomes_response_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.providerResponseId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops")).where(sql`(provider_response_id IS NOT NULL)`),
@@ -6806,6 +6810,7 @@ export const localRulesInHarnessShared = harnessShared.table("local_rules", {
 	enabled: boolean().default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	lastTestRun: jsonb("last_test_run"),
 }, (table) => [
 	index("local_rules_enabled_scope_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.potSlug.asc().nullsLast().op("text_ops"), table.enabled.asc().nullsLast().op("bool_ops")),
 	primaryKey({ columns: [table.potSlug, table.ruleId, table.workspaceId], name: "local_rules_pkey"}),
@@ -9023,6 +9028,26 @@ export const pipelineEventsInHarnessShared = harnessShared.table("pipeline_event
 	check("pipeline_events_workspace_nonempty", sql`workspace_id <> ''::text`),
 ]);
 
+export const planAllocationProcessesInHarnessShared = harnessShared.table("plan_allocation_processes", {
+	allocationId: uuid("allocation_id").notNull(),
+	serviceIdentity: text("service_identity").notNull(),
+	taskId: text("task_id").notNull(),
+	generation: integer().default(1).notNull(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	stoppedAt: timestamp("stopped_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	foreignKey({
+			columns: [table.allocationId],
+			foreignColumns: [planWorkAllocationsInHarnessShared.allocationId],
+			name: "plan_allocation_processes_allocation_id_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.allocationId, table.serviceIdentity], name: "plan_allocation_processes_pkey"}),
+	unique("plan_allocation_processes_task_id_key").on(table.taskId),
+	check("plan_allocation_processes_generation_check", sql`generation >= 1`),
+	check("plan_allocation_processes_service_identity_check", sql`service_identity <> ''::text`),
+	check("plan_allocation_processes_task_id_check", sql`task_id <> ''::text`),
+]);
+
 export const planAnchorNoticesInHarnessShared = harnessShared.table("plan_anchor_notices", {
 	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
 	workspaceId: text("workspace_id").notNull(),
@@ -9676,6 +9701,76 @@ export const planTypePinsInHarnessShared = harnessShared.table("plan_type_pins",
 	check("plan_type_pins_id_grammar", sql`type_id ~ '^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$'::text`),
 	check("plan_type_pins_kind_check", sql`kind = ANY (ARRAY['item-type'::text, 'plan-type'::text])`),
 	check("plan_type_pins_revision_check", sql`revision >= 1`),
+]);
+
+export const planWorkAllocationsInHarnessShared = harnessShared.table("plan_work_allocations", {
+	allocationId: uuid("allocation_id").defaultRandom().primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	harnessSlug: text("harness_slug").notNull(),
+	subjectKind: text("subject_kind").notNull(),
+	planSlug: text("plan_slug"),
+	identityKey: text("identity_key").notNull(),
+	state: text().default('allocating').notNull(),
+	privateBranch: text("private_branch"),
+	privateOrigin: text("private_origin"),
+	submoduleOrigins: jsonb("submodule_origins").default({}).notNull(),
+	databaseName: text("database_name"),
+	cacheNamespace: text("cache_namespace"),
+	queueName: text("queue_name"),
+	testOrigin: text("test_origin"),
+	workspaceDir: text("workspace_dir"),
+	privateStateDir: text("private_state_dir"),
+	bindingDigest: text("binding_digest"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	readyAt: timestamp("ready_at", { withTimezone: true, mode: 'string' }),
+	releasedAt: timestamp("released_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	uniqueIndex("plan_work_allocations_live_identity_uq").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.identityKey.asc().nullsLast().op("text_ops")).where(sql`(released_at IS NULL)`),
+	index("plan_work_allocations_plan_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.harnessSlug.asc().nullsLast().op("text_ops"), table.planSlug.asc().nullsLast().op("text_ops")),
+	unique("plan_work_allocations_private_branch_key").on(table.privateBranch),
+	unique("plan_work_allocations_private_origin_key").on(table.privateOrigin),
+	unique("plan_work_allocations_database_name_key").on(table.databaseName),
+	unique("plan_work_allocations_cache_namespace_key").on(table.cacheNamespace),
+	unique("plan_work_allocations_queue_name_key").on(table.queueName),
+	unique("plan_work_allocations_test_origin_key").on(table.testOrigin),
+	unique("plan_work_allocations_workspace_dir_key").on(table.workspaceDir),
+	unique("plan_work_allocations_private_state_dir_key").on(table.privateStateDir),
+	check("plan_work_allocations_binding_digest_check", sql`binding_digest ~ '^[0-9a-f]{64}$'::text`),
+	check("plan_work_allocations_digest_ck", sql`(ready_at IS NULL) = (binding_digest IS NULL)`),
+	check("plan_work_allocations_harness_slug_check", sql`harness_slug <> ''::text`),
+	check("plan_work_allocations_identity_key_check", sql`identity_key <> ''::text`),
+	check("plan_work_allocations_plan_slug_ck", sql`(subject_kind = 'plan'::text) = ((plan_slug IS NOT NULL) AND (plan_slug <> ''::text))`),
+	check("plan_work_allocations_ready_ck", sql`(state <> 'ready'::text) OR ((ready_at IS NOT NULL) AND (private_branch IS NOT NULL) AND (private_origin IS NOT NULL) AND (database_name IS NOT NULL) AND (cache_namespace IS NOT NULL) AND (queue_name IS NOT NULL) AND (test_origin IS NOT NULL) AND (workspace_dir IS NOT NULL) AND (private_state_dir IS NOT NULL))`),
+	check("plan_work_allocations_released_ck", sql`(state = 'released'::text) = (released_at IS NOT NULL)`),
+	check("plan_work_allocations_state_check", sql`state = ANY (ARRAY['allocating'::text, 'ready'::text, 'released'::text])`),
+	check("plan_work_allocations_subject_kind_check", sql`subject_kind = ANY (ARRAY['plan'::text, 'standalone'::text])`),
+	check("plan_work_allocations_submodule_origins_check", sql`jsonb_typeof(submodule_origins) = 'object'::text`),
+	check("plan_work_allocations_workspace_id_check", sql`workspace_id <> ''::text`),
+	primaryKey({ columns: [table.allocationId], name: "plan_work_allocations_pkey"}),
+
+]);
+
+export const planWorkBindingsInHarnessShared = harnessShared.table("plan_work_bindings", {
+	workspaceId: text("workspace_id").notNull(),
+	subjectKind: text("subject_kind").notNull(),
+	subjectRef: text("subject_ref").notNull(),
+	allocationId: uuid("allocation_id").notNull(),
+	bindingDigest: text("binding_digest").notNull(),
+	boundBy: text("bound_by").notNull(),
+	boundAt: timestamp("bound_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("plan_work_bindings_allocation_idx").using("btree", table.allocationId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.allocationId],
+			foreignColumns: [planWorkAllocationsInHarnessShared.allocationId],
+			name: "plan_work_bindings_allocation_id_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.subjectKind, table.subjectRef, table.workspaceId], name: "plan_work_bindings_pkey"}),
+	check("plan_work_bindings_binding_digest_check", sql`binding_digest ~ '^[0-9a-f]{64}$'::text`),
+	check("plan_work_bindings_bound_by_check", sql`bound_by <> ''::text`),
+	check("plan_work_bindings_subject_kind_check", sql`subject_kind = ANY (ARRAY['work_item'::text, 'launch'::text, 'delegation'::text, 'resume'::text, 'background_job'::text])`),
+	check("plan_work_bindings_subject_ref_check", sql`subject_ref <> ''::text`),
+	check("plan_work_bindings_workspace_id_check", sql`workspace_id <> ''::text`),
 ]);
 
 export const planWorkGroupMembersInHarnessShared = harnessShared.table("plan_work_group_members", {
@@ -11139,6 +11234,81 @@ export const rubricAmendReceiptsInHarnessShared = harnessShared.table("rubric_am
 	primaryKey({ columns: [table.idempotencyKey, table.rubricRef, table.workspaceId], name: "rubric_amend_receipts_pkey"}),
 	pgPolicy("rubric_amend_receipts_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
 	check("rubric_amend_receipts_state_check", sql`state = ANY (ARRAY['running'::text, 'committed'::text, 'previewed'::text, 'failed'::text])`),
+]);
+
+export const ruleEventCoverageInHarnessShared = harnessShared.table("rule_event_coverage", {
+	workspaceId: text("workspace_id").notNull(),
+	potSlug: text("pot_slug").default('').notNull(),
+	eventType: text("event_type").notNull(),
+	schemaVersion: integer("schema_version").notNull(),
+	coveredSince: timestamp("covered_since", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+	retentionDays: integer("retention_days").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	prunedThroughSeq: bigint("pruned_through_seq", { mode: "number" }).default(0).notNull(),
+	prunedThroughAt: timestamp("pruned_through_at", { withTimezone: true, mode: 'string' }),
+	pruneAttemptedAt: timestamp("prune_attempted_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("rule_event_coverage_prune_order_idx").using("btree", table.pruneAttemptedAt.asc().nullsFirst().op("timestamptz_ops"), table.workspaceId.asc().nullsLast().op("text_ops"), table.potSlug.asc().nullsLast().op("text_ops"), table.eventType.asc().nullsLast().op("text_ops")),
+	primaryKey({ columns: [table.eventType, table.potSlug, table.workspaceId], name: "rule_event_coverage_pkey"}),
+	pgPolicy("rule_event_coverage_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
+	check("rule_event_coverage_pruned_through_seq_check", sql`pruned_through_seq >= 0`),
+	check("rule_event_coverage_retention_days_check", sql`retention_days > 0`),
+	check("rule_event_coverage_schema_version_check", sql`schema_version > 0`),
+]);
+
+export const ruleEventDecisionsInHarnessShared = harnessShared.table("rule_event_decisions", {
+	occurrenceId: uuid("occurrence_id").notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	potSlug: text("pot_slug").default('').notNull(),
+	ruleId: text("rule_id").notNull(),
+	ruleSource: text("rule_source").notNull(),
+	ruleRevision: integer("rule_revision").notNull(),
+	ruleDefinition: jsonb("rule_definition").notNull(),
+	inputs: jsonb().notNull(),
+	action: jsonb().notNull(),
+	receiptId: text("receipt_id").notNull(),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+	eventType: text("event_type").notNull(),
+	occurrencePotSlug: text("occurrence_pot_slug").notNull(),
+	retentionDays: integer("retention_days").notNull(),
+}, (table) => [
+	index("rule_event_decisions_receipt_idx").using("btree", table.receiptId.asc().nullsLast().op("text_ops")),
+	index("rule_event_decisions_scope_decided_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.occurrencePotSlug.asc().nullsLast().op("text_ops"), table.eventType.asc().nullsLast().op("text_ops"), table.decidedAt.asc().nullsLast().op("timestamptz_ops")),
+	primaryKey({ columns: [table.occurrenceId, table.ruleRevision, table.ruleSource], name: "rule_event_decisions_pkey"}),
+	pgPolicy("rule_event_decisions_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
+	check("rule_event_decisions_retention_days_check", sql`retention_days > 0`),
+	check("rule_event_decisions_rule_definition_check", sql`jsonb_typeof(rule_definition) = 'object'::text`),
+	check("rule_event_decisions_rule_revision_check", sql`rule_revision > 0`),
+]);
+
+export const ruleEventOccurrencesInHarnessShared = harnessShared.table("rule_event_occurrences", {
+	sourceKey: bigserial("source_key", { mode: "bigint" }).primaryKey().notNull(),
+	occurrenceId: uuid("occurrence_id").defaultRandom().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	potSlug: text("pot_slug").default('').notNull(),
+	eventType: text("event_type").notNull(),
+	eventKey: text("event_key").notNull(),
+	schemaVersion: integer("schema_version").notNull(),
+	origin: text().notNull(),
+	producerId: text("producer_id").notNull(),
+	occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'string' }).default(sql`clock_timestamp()`).notNull(),
+	inputs: jsonb().notNull(),
+	retentionDays: integer("retention_days").notNull(),
+	latchWorkspace: text("latch_workspace"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	commitSeq: bigint("commit_seq", { mode: "number" }),
+}, (table) => [
+	index("rule_event_occurrences_scope_seq_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.potSlug.asc().nullsLast().op("text_ops"), table.eventType.asc().nullsLast().op("text_ops"), table.commitSeq.asc().nullsLast().op("int8_ops")).where(sql`(commit_seq IS NOT NULL)`),
+	unique("rule_event_occurrences_occurrence_id_key").on(table.occurrenceId),
+	unique("rule_event_occurrences_commit_seq_key").on(table.commitSeq),
+	unique("rule_event_occurrences_producer_key").on(table.eventType, table.potSlug, table.producerId, table.workspaceId),
+	pgPolicy("rule_event_occurrences_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
+	check("rule_event_occurrences_inputs_check", sql`jsonb_typeof(inputs) = 'object'::text`),
+	check("rule_event_occurrences_producer_id_check", sql`(length(producer_id) >= 1) AND (length(producer_id) <= 200)`),
+	check("rule_event_occurrences_retention_days_check", sql`retention_days > 0`),
+	check("rule_event_occurrences_schema_version_check", sql`schema_version > 0`),
+	primaryKey({ columns: [table.sourceKey], name: "rule_event_occurrences_pkey"}),
+
 ]);
 
 export const runtimeVintageInHarnessShared = harnessShared.table("runtime_vintage", {
@@ -12954,6 +13124,7 @@ export const testingRunSnapshotsInHarnessShared = harnessShared.table("testing_r
 	nativeProofInput: jsonb("native_proof_input"),
 	nativeProofEvents: jsonb("native_proof_events"),
 	nativeProofChildLaunch: jsonb("native_proof_child_launch"),
+	discoveryCheck: jsonb("discovery_check"),
 }, (table) => [
 	index("testing_run_snapshots_finished_idx").using("btree", table.finishedAt.desc().nullsFirst().op("timestamptz_ops"), table.runId.asc().nullsLast().op("text_ops")).where(sql`(finished_at IS NOT NULL)`),
 	index("testing_run_snapshots_updated_idx").using("btree", table.updatedAt.desc().nullsFirst().op("timestamptz_ops"), table.runId.asc().nullsLast().op("text_ops")),
@@ -13420,7 +13591,13 @@ export const triggerRunsInHarnessShared = harnessShared.table("trigger_runs", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	attempts: integer().default(0).notNull(),
 	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	chatReplyIntent: jsonb("chat_reply_intent"),
+	chatReplyState: text("chat_reply_state"),
+	chatReplyDueAt: timestamp("chat_reply_due_at", { withTimezone: true, mode: 'string' }),
+	chatReplyAttempt: uuid("chat_reply_attempt"),
+	chatReplyReceipt: jsonb("chat_reply_receipt"),
 }, (table) => [
+	index("trigger_runs_chat_reply_due_idx").using("btree", table.chatReplyDueAt.asc().nullsLast().op("timestamptz_ops"), table.workspaceId.asc().nullsLast().op("text_ops"), table.id.asc().nullsLast().op("uuid_ops")).where(sql`(chat_reply_due_at IS NOT NULL)`),
 	index("trigger_runs_ws_binding_triggered_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.bindingId.asc().nullsLast().op("uuid_ops"), table.triggeredAt.desc().nullsFirst().op("timestamptz_ops")),
 	index("trigger_runs_ws_due_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.nextAttemptAt.asc().nullsLast().op("timestamptz_ops"), table.triggeredAt.asc().nullsLast().op("timestamptz_ops"), table.id.asc().nullsLast().op("uuid_ops")).where(sql`(status = ANY (ARRAY['pending'::text, 'failed'::text, 'running'::text]))`),
 	index("trigger_runs_ws_status_triggered_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops"), table.triggeredAt.desc().nullsFirst().op("timestamptz_ops")),
@@ -13439,6 +13616,7 @@ export const triggerRunsInHarnessShared = harnessShared.table("trigger_runs", {
 	pgPolicy("trigger_runs_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
 	check("trigger_runs_args_object_check", sql`jsonb_typeof(args) = 'object'::text`),
 	check("trigger_runs_attempts_nonnegative_check", sql`attempts >= 0`),
+	check("trigger_runs_chat_reply_state_check", sql`chat_reply_state = ANY (ARRAY['pending'::text, 'sending'::text, 'delivery-unknown'::text, 'confirmed'::text])`),
 	check("trigger_runs_dedupe_key_nonempty", sql`btrim(dedupe_key) <> ''::text`),
 	check("trigger_runs_outcome_object_check", sql`jsonb_typeof(outcome) = 'object'::text`),
 	check("trigger_runs_status_check", sql`status = ANY (ARRAY['pending'::text, 'running'::text, 'succeeded'::text, 'failed'::text, 'skipped'::text, 'cancelled'::text])`),
@@ -13988,11 +14166,15 @@ export const workItemUnitOverflowPartsInHarnessShared = harnessShared.table("wor
 	stagedToken: text("staged_token"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	deliveredAt: timestamp("delivered_at", { withTimezone: true, mode: 'string' }),
+	referenceKey: text("reference_key"),
+	contextEpoch: integer("context_epoch"),
 }, (table) => [
 	index("work_item_unit_overflow_parts_pending_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops"), table.invocationId.asc().nullsLast().op("text_ops"), table.partIndex.asc().nullsLast().op("int4_ops")).where(sql`(delivered_at IS NULL)`),
+	index("work_item_unit_reference_coverage_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops"), table.contextEpoch.asc().nullsLast().op("int4_ops"), table.referenceKey.asc().nullsLast().op("text_ops"), table.unitSha256.asc().nullsLast().op("text_ops"), table.invocationId.asc().nullsLast().op("text_ops")).where(sql`((reference_key IS NOT NULL) AND (context_epoch IS NOT NULL))`),
 	primaryKey({ columns: [table.invocationId, table.ownerId, table.partIndex, table.workspaceId], name: "work_item_unit_overflow_parts_pkey"}),
 	check("work_item_unit_overflow_parts_check", sql`part_count >= part_index`),
 	check("work_item_unit_overflow_parts_content_sha256_check", sql`content_sha256 ~ '^[a-f0-9]{64}$'::text`),
+	check("work_item_unit_overflow_parts_context_epoch_check", sql`context_epoch >= 0`),
 	check("work_item_unit_overflow_parts_part_index_check", sql`part_index >= 1`),
 	check("work_item_unit_overflow_parts_unit_sha256_check", sql`unit_sha256 ~ '^[a-f0-9]{64}$'::text`),
 ]);
@@ -14177,6 +14359,7 @@ END`),
 	uniqueIndex("work_items_intake_promotion_key_uniq").using("btree", sql`(((payload -> 'intakePromotion'::text) ->> 'key'::text))`).where(sql`(payload ? 'intakePromotion'::text)`),
 	index("work_items_issue_created_at_idx").using("btree", sql`workspace_id`, sql`to_timestamp((((created_ts)::numeric / 1000.0))::double precision)`).where(sql`(item_kind = ANY (ARRAY['bug'::text, 'change'::text, 'task'::text, 'cleanup'::text]))`),
 	uniqueIndex("work_items_keyless_title_identity_uq").using("btree", sql`workspace_id`, sql`harness_slug`, sql`((payload #>> '{admissionIdentity,titleKey}'::text[]))`).where(sql`((item_kind = ANY (ARRAY['bug'::text, 'change'::text, 'task'::text, 'cleanup'::text])) AND ((status IS NULL) OR (status <> ALL (ARRAY['passed'::text, 'deprecated'::text, 'resolved'::text, 'closed'::text, 'done'::text, 'dropped'::text]))) AND (NULLIF(btrim((payload ->> 'watchdogKey'::text)), ''::text) IS NULL) AND (COALESCE((payload ->> 'lane'::text), 'improvement'::text) <> 'observation'::text) AND ((payload #>> '{admissionIdentity,schemaVersion}'::text[]) = 'admission-identity-v1'::text) AND (NULLIF(btrim((payload #>> '{admissionIdentity,titleKey}'::text[])), ''::text) IS NOT NULL))`),
+	index("work_items_known_issue_primary_v1_idx").using("btree", sql`workspace_id`, sql`harness_slug`, sql`(((payload -> 'knownIssuePrimaryV1'::text) ->> 'key'::text))`).where(sql`(((payload -> 'knownIssuePrimaryV1'::text) ->> 'key'::text) IS NOT NULL)`),
 	index("work_items_legacy_needs_human_candidates_idx").using("btree", table.updatedTs.asc().nullsFirst().op("int8_ops"), table.harnessSlug.asc().nullsFirst().op("text_ops"), table.featureId.asc().nullsLast().op("text_ops"), table.workspaceId.asc().nullsLast().op("text_ops")).where(sql`((COALESCE(payload, '{}'::jsonb) ->> 'needsHuman'::text) = 'true'::text)`),
 	index("work_items_obs_rubric_ref_v2_idx").using("btree", sql`(((payload -> 'observation'::text) ->> 'rubricRef'::text))`).where(sql`(((payload -> 'observation'::text) ->> 'rubricRef'::text) IS NOT NULL)`),
 	index("work_items_obs_spec_quality_series_idx").using("btree", sql`workspace_id`, sql`split_part((((payload -> 'observation'::text) -> 'subject'::text) ->> 'ref'::text), ':'::text, 2)`, sql`split_part((((payload -> 'observation'::text) -> 'subject'::text) ->> 'ref'::text), ':'::text, 4)`, sql`to_timestamp((((created_ts)::numeric / 1000.0))::double precision)`, sql`feature_id`).where(sql`((item_kind = ANY (ARRAY['bug'::text, 'change'::text, 'task'::text, 'cleanup'::text])) AND (((payload -> 'observation'::text) ->> 'rubricRef'::text) = 'spec-quality'::text) AND ((((payload -> 'observation'::text) -> 'subject'::text) ->> 'kind'::text) = 'plan'::text))`),
