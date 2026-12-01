@@ -24,6 +24,15 @@ CREATE TABLE IF NOT EXISTS harness_shared.rule_event_coverage (
 -- only after the transaction is visible, so a reader that sees seq N also sees
 -- every committed seq below N in that scope. Paging by commit_seq cannot skip a
 -- late commit; paging by source_key could.
+--
+-- Shared rows are written AT COMMIT, by that same trigger, never while a
+-- producer's transaction is open: the scope's coverage row and — for an origin
+-- writer recording inside its own transaction (`latch_workspace` set) — the
+-- event-key latch. An open origin transaction therefore holds only its own
+-- occurrence row, and a slow producer cannot stall every other emitter of the
+-- key on the latch row. Lock order is fixed (latch row, coverage row, scope
+-- advisory lock) and matches the emitter path, whose single statement takes the
+-- latch row before its commit runs this trigger.
 CREATE SEQUENCE IF NOT EXISTS harness_shared.rule_event_commit_seq;
 
 CREATE TABLE IF NOT EXISTS harness_shared.rule_event_occurrences (
@@ -38,6 +47,11 @@ CREATE TABLE IF NOT EXISTS harness_shared.rule_event_occurrences (
   producer_id text NOT NULL,
   occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   inputs jsonb NOT NULL,
+  -- The retention policy in force when produced; seeds the scope's coverage row.
+  retention_days integer NOT NULL CHECK (retention_days > 0),
+  -- Set by an origin writer: the latch workspace the commit trigger upserts.
+  -- NULL for the emitter path, whose own statement already wrote the latch.
+  latch_workspace text,
   commit_seq bigint,
   CONSTRAINT rule_event_occurrences_occurrence_id_key UNIQUE (occurrence_id),
   CONSTRAINT rule_event_occurrences_commit_seq_key UNIQUE (commit_seq),
@@ -53,6 +67,19 @@ CREATE INDEX IF NOT EXISTS rule_event_occurrences_scope_seq_idx
 CREATE OR REPLACE FUNCTION harness_shared.rule_event_assign_commit_seq() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, harness_shared AS $fn$
 BEGIN
+  IF NEW.latch_workspace IS NOT NULL THEN
+    INSERT INTO harness_shared.event_key_fires
+      (workspace_id, event_key, first_fired_at, last_fired_at, last_fired_by, last_payload, fire_count)
+    VALUES (NEW.latch_workspace, NEW.event_key, now(), now(), NEW.origin, NEW.inputs, 1)
+    ON CONFLICT (workspace_id, event_key) DO UPDATE
+       SET last_fired_at = now(), last_fired_by = EXCLUDED.last_fired_by,
+           last_payload = EXCLUDED.last_payload,
+           fire_count = harness_shared.event_key_fires.fire_count + 1;
+  END IF;
+  INSERT INTO harness_shared.rule_event_coverage
+    (workspace_id, pot_slug, event_type, schema_version, retention_days)
+  VALUES (NEW.workspace_id, NEW.pot_slug, NEW.event_type, NEW.schema_version, NEW.retention_days)
+  ON CONFLICT (workspace_id, pot_slug, event_type) DO NOTHING;
   PERFORM pg_advisory_xact_lock(
     hashtext('harness_shared.rule_event_occurrences'),
     hashtext(NEW.workspace_id || '/' || NEW.pot_slug || '/' || NEW.event_type));
