@@ -9703,6 +9703,29 @@ export const planTypePinsInHarnessShared = harnessShared.table("plan_type_pins",
 	check("plan_type_pins_revision_check", sql`revision >= 1`),
 ]);
 
+export const planWorkAdmissionReceiptsInHarnessShared = harnessShared.table("plan_work_admission_receipts", {
+	receiptId: bigserial("receipt_id", { mode: "bigint" }).primaryKey().notNull(),
+	allocationId: uuid("allocation_id").notNull(),
+	commitSha: text("commit_sha").notNull(),
+	admittedBy: text("admitted_by").notNull(),
+	evidenceRef: text("evidence_ref").notNull(),
+	admittedAt: timestamp("admitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
+	revokedReason: text("revoked_reason"),
+}, (table) => [
+	uniqueIndex("plan_work_admission_receipts_live_uniq").using("btree", table.allocationId.asc().nullsLast().op("uuid_ops"), table.commitSha.asc().nullsLast().op("text_ops")).where(sql`(revoked_at IS NULL)`),
+	foreignKey({
+			columns: [table.allocationId, table.commitSha],
+			foreignColumns: [planWorkPrivateHeadsInHarnessShared.allocationId, planWorkPrivateHeadsInHarnessShared.commitSha],
+			name: "plan_work_admission_receipts_allocation_id_commit_sha_fkey"
+		}).onDelete("restrict"),
+	check("plan_work_admission_receipts_admitted_by_check", sql`admitted_by <> ''::text`),
+	check("plan_work_admission_receipts_evidence_ref_check", sql`evidence_ref <> ''::text`),
+	check("plan_work_admission_receipts_revocation_ck", sql`(revoked_at IS NULL) = (revoked_reason IS NULL)`),
+	primaryKey({ columns: [table.receiptId], name: "plan_work_admission_receipts_pkey"}),
+
+]);
+
 export const planWorkAllocationsInHarnessShared = harnessShared.table("plan_work_allocations", {
 	allocationId: uuid("allocation_id").defaultRandom().primaryKey().notNull(),
 	workspaceId: text("workspace_id").notNull(),
@@ -9783,6 +9806,47 @@ export const planWorkGroupMembersInHarnessShared = harnessShared.table("plan_wor
 }, (table) => [
 	primaryKey({ columns: [table.harnessSlug, table.memberUser, table.planSlug, table.workspaceId], name: "plan_work_group_members_pkey"}),
 	check("plan_work_group_members_user_nonempty", sql`member_user <> ''::text`),
+]);
+
+export const planWorkIsolationAssessmentsInHarnessShared = harnessShared.table("plan_work_isolation_assessments", {
+	assessmentId: uuid("assessment_id").defaultRandom().primaryKey().notNull(),
+	assessorAllocationId: uuid("assessor_allocation_id").notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	verdict: text().notNull(),
+	inspectedAllocationIds: uuid("inspected_allocation_ids").array().notNull(),
+	findings: jsonb().default([]).notNull(),
+	assessedAt: timestamp("assessed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("plan_work_isolation_assessments_assessor_idx").using("btree", table.assessorAllocationId.asc().nullsLast().op("uuid_ops"), table.assessedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.assessorAllocationId],
+			foreignColumns: [planWorkAllocationsInHarnessShared.allocationId],
+			name: "plan_work_isolation_assessments_assessor_allocation_id_fkey"
+		}),
+	check("plan_work_isolation_assessments_findings_check", sql`jsonb_typeof(findings) = 'array'::text`),
+	check("plan_work_isolation_assessments_inspected_allocation_ids_check", sql`cardinality(inspected_allocation_ids) > 0`),
+	check("plan_work_isolation_assessments_verdict_check", sql`verdict = ANY (ARRAY['isolated'::text, 'not-isolated'::text])`),
+	check("plan_work_isolation_assessments_verdict_ck", sql`(verdict = 'isolated'::text) = (jsonb_array_length(findings) = 0)`),
+	check("plan_work_isolation_assessments_workspace_id_check", sql`workspace_id <> ''::text`),
+	primaryKey({ columns: [table.assessmentId], name: "plan_work_isolation_assessments_pkey"}),
+
+]);
+
+export const planWorkPrivateHeadsInHarnessShared = harnessShared.table("plan_work_private_heads", {
+	allocationId: uuid("allocation_id").notNull(),
+	commitSha: text("commit_sha").notNull(),
+	acknowledgedBy: text("acknowledged_by").notNull(),
+	acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("plan_work_private_heads_commit_uniq").using("btree", table.commitSha.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.allocationId],
+			foreignColumns: [planWorkAllocationsInHarnessShared.allocationId],
+			name: "plan_work_private_heads_allocation_id_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.allocationId, table.commitSha], name: "plan_work_private_heads_pkey"}),
+	check("plan_work_private_heads_acknowledged_by_check", sql`acknowledged_by <> ''::text`),
+	check("plan_work_private_heads_commit_sha_check", sql`commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
 ]);
 
 export const pluginAuditLogInHarnessShared = harnessShared.table("plugin_audit_log", {
