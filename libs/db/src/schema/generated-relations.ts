@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { governancePolicyLayersInHarnessShared, routineGroupsInHarnessShared, routinesInHarnessShared, operatorConversationsInHarnessShared, operatorTurnsInHarnessShared, llmTestRunsInHarnessShared, llmTestFindingsInHarnessShared, llmTestFixturesInHarnessShared, memoryCanonicalInHarnessShared, memoryVecGemmaInHarnessShared, projectsInHarnessShared, projectSpecRevisionsInHarnessShared, messagesInPapercuspShared, messageCommentsInPapercuspShared, backupSnapshotsInHarnessShared, backupEventsInHarnessShared, memoryVecOpenaiInHarnessShared, memoryVecLocalInHarnessShared, connectedAppOauthClientsInHarnessShared, connectedAppDeviceGrantsInHarnessShared, planRunsInHarnessShared, planRunTurnsInHarnessShared, eventAwaitNodesInHarnessShared, memoryPrecisionBenchInHarnessShared, memoryPrecisionBenchAttemptsInHarnessShared, goalsInHarnessShared, goalPotsInHarnessShared, capabilityClassRegistryInHarnessShared, capabilityClassConformanceRunsInHarnessShared, connectedAppsInHarnessShared, connectedAppAccessTokensInHarnessShared, usersInHarnessShared, userSessionsInHarnessShared, daoHrPolicyVersionsInHarnessShared, daoHrPolicyAuditInHarnessShared, savedPromptsInHarnessShared, planWorkPrivateHeadsInHarnessShared, planWorkAdmissionReceiptsInHarnessShared, dataSourcesInHarnessShared, connectorPushSecretsInHarnessShared, planWorkAllocationsInHarnessShared, planWorkIsolationAssessmentsInHarnessShared, potEvalInstancesInHarnessShared, potEvalRunsInHarnessShared, chatBugSuggestionsInHarnessShared, memoryVecHarrierInHarnessShared, testingSurfacesInHarnessShared, coverageEvidenceInHarnessShared, testRunsInHarnessShared, coverageWaiversInHarnessShared, benchRunsInHarnessShared, benchRunEventsInHarnessShared, cupKeeperInstancesInHarnessShared, cupKeeperRunsInHarnessShared, memoryRecallStatsInHarnessShared, memoryRecallQueryTextInHarnessShared, benchmarkRolloutInHarnessShared, benchmarkRunResultInHarnessShared, governanceDelegationsInHarnessShared, sensitiveActionRequestsInHarnessShared, daoHrContractTemplateVersionsInHarnessShared, daoHrCounselApprovalsInHarnessShared, siemExportStreamsInHarnessShared, siemExportDeliveriesInHarnessShared, specEvidenceBindingsInHarnessShared, workItemSpecRevisionEdgesInHarnessShared, planBlindReviewSessionsInHarnessShared, acceptanceAdoptionRunsInHarnessShared, messageRecipientsInPapercuspShared, mobilePushTokensInHarnessShared, connectedAppClientAssertionsInHarnessShared, userPreferencesInHarnessShared, documentPermissionListsInHarnessShared, documentPermissionMembersInHarnessShared, diskCensusRunsInHarnessShared, diskCensusConsumersInHarnessShared, daoHrOffersInHarnessShared, daoHrOfferApprovalsInHarnessShared, sensitiveActionApprovalsInHarnessShared, personalVaultSettingsInHarnessShared, blueprintPackageResourcesInHarnessShared, blueprintPackageDependentsInHarnessShared, reportLibraryInHarnessShared, reportLibrarySharesInHarnessShared, moneyJournalRollupsInHarnessShared, moneyJournalMicroAccrualsInHarnessShared, sessionTurnsInHarnessShared, sessionTurnWindowsInHarnessShared, memoryAnchorsInHarnessShared, planAllocationProcessesInHarnessShared, daoHrRolesInHarnessShared, daoHrCandidatesInHarnessShared, moneyJournalEntriesInHarnessShared, moneyJournalLinesInHarnessShared, sqlIntentRunsInHarnessShared, sqlIntentFamilyRunsInHarnessShared, sessionTasksInHarnessShared, sessionTaskWorkItemLinksInHarnessShared, planWorkBindingsInHarnessShared, testCaseRunsInHarnessShared, personalSyncStateInHarnessShared, appOwnerMappingsInHarnessShared, triggerWebhookSecretsInHarnessShared, personalIdentitiesInHarnessShared, reportLibraryChunksInHarnessShared, planSpecClauseRevisionsInHarnessShared, planSpecClausesInHarnessShared, harnessPlansInHarnessShared, providerIdentityMappingsInHarnessShared, dataSourceLegalHoldsInHarnessShared, workItemsInHarnessShared, organizationKeyCustodyInHarnessShared, organizationDataKeysInHarnessShared, chatRollupQueueInHarnessShared, workspaceHostsInHarnessShared, workspaceHostLogsInHarnessShared, workspaceHostOperationsInHarnessShared, daoHrContractTemplatesInHarnessShared, personalIdentityAliasesInHarnessShared, capabilityClassProviderBindingsInHarnessShared, potCapabilityClassBindingsInHarnessShared, sessionTurnChunksInHarnessShared, planDecisionsInHarnessShared, governancePolicyLayerVersionsInHarnessShared, personalPrivacyRulesInHarnessShared, workspaceHostEventsInHarnessShared, personalGrantsInHarnessShared, personalVaultImportUploadsInHarnessShared, workspaceHostInitializationStepsInHarnessShared, docSectionsInHarnessShared, docSectionPredecessorsInHarnessShared, chatRetrievalUnitsInHarnessShared, personalDisclosuresInHarnessShared, planItemsInHarnessShared, cupboardMeteredAccountsInHarnessShared, cupboardFundedTurnsInHarnessShared, admissionRulesInHarnessShared, semanticCodeFilesInHarnessShared, semanticCodeFunctionsInHarnessShared, potEvalScoresInHarnessShared, chatMessagesInHarnessShared, datatypeRegistryInHarnessShared, triggerDeliveriesInHarnessShared, cupKeeperScoresInHarnessShared, benchRunTasksInHarnessShared, customerWorkspacesInHarnessShared, workspaceGrantsInHarnessShared, workspaceHostResourcesInHarnessShared, triggerBindingsInHarnessShared, triggerPackInstallationsInHarnessShared, triageSnapshotsInHarnessShared, triageLedgerInHarnessShared, triggerRunsInHarnessShared, potsInHarnessShared, potMembersInHarnessShared, documentsInHarnessShared, personalVaultImportJobsInHarnessShared, daoHrContractsInHarnessShared, workspaceHostConnectionsInHarnessShared } from "./generated";
+import { governancePolicyLayersInHarnessShared, routineGroupsInHarnessShared, routinesInHarnessShared, operatorConversationsInHarnessShared, operatorTurnsInHarnessShared, llmTestRunsInHarnessShared, llmTestFindingsInHarnessShared, llmTestFixturesInHarnessShared, memoryCanonicalInHarnessShared, memoryVecGemmaInHarnessShared, projectsInHarnessShared, projectSpecRevisionsInHarnessShared, messagesInPapercuspShared, messageCommentsInPapercuspShared, backupSnapshotsInHarnessShared, backupEventsInHarnessShared, memoryVecOpenaiInHarnessShared, memoryVecLocalInHarnessShared, connectedAppOauthClientsInHarnessShared, connectedAppDeviceGrantsInHarnessShared, planRunsInHarnessShared, planRunTurnsInHarnessShared, eventAwaitNodesInHarnessShared, memoryPrecisionBenchInHarnessShared, memoryPrecisionBenchAttemptsInHarnessShared, goalsInHarnessShared, goalPotsInHarnessShared, capabilityClassRegistryInHarnessShared, capabilityClassConformanceRunsInHarnessShared, connectedAppsInHarnessShared, connectedAppAccessTokensInHarnessShared, usersInHarnessShared, userSessionsInHarnessShared, daoHrPolicyVersionsInHarnessShared, daoHrPolicyAuditInHarnessShared, savedPromptsInHarnessShared, planWorkPrivateHeadsInHarnessShared, planWorkAdmissionReceiptsInHarnessShared, dataSourcesInHarnessShared, connectorPushSecretsInHarnessShared, planWorkAllocationsInHarnessShared, planWorkIsolationAssessmentsInHarnessShared, potEvalInstancesInHarnessShared, potEvalRunsInHarnessShared, chatBugSuggestionsInHarnessShared, providerUsageEventsInHarnessShared, spendRemaindersInHarnessShared, providerPeriodReportsInHarnessShared, spendReconciliationsInHarnessShared, memoryVecHarrierInHarnessShared, testingSurfacesInHarnessShared, coverageEvidenceInHarnessShared, testRunsInHarnessShared, coverageWaiversInHarnessShared, benchRunsInHarnessShared, benchRunEventsInHarnessShared, cupKeeperInstancesInHarnessShared, cupKeeperRunsInHarnessShared, memoryRecallStatsInHarnessShared, memoryRecallQueryTextInHarnessShared, experimentCaseAttemptsInHarnessShared, experimentCaseResultsInHarnessShared, benchmarkRolloutInHarnessShared, benchmarkRunResultInHarnessShared, governanceDelegationsInHarnessShared, sensitiveActionRequestsInHarnessShared, daoHrContractTemplateVersionsInHarnessShared, daoHrCounselApprovalsInHarnessShared, siemExportStreamsInHarnessShared, siemExportDeliveriesInHarnessShared, specEvidenceBindingsInHarnessShared, workItemSpecRevisionEdgesInHarnessShared, planBlindReviewSessionsInHarnessShared, acceptanceAdoptionRunsInHarnessShared, messageRecipientsInPapercuspShared, mobilePushTokensInHarnessShared, connectedAppClientAssertionsInHarnessShared, userPreferencesInHarnessShared, spendAttemptBindingsInHarnessShared, spendMeasurementReusesInHarnessShared, documentPermissionListsInHarnessShared, documentPermissionMembersInHarnessShared, diskCensusRunsInHarnessShared, diskCensusConsumersInHarnessShared, daoHrOffersInHarnessShared, daoHrOfferApprovalsInHarnessShared, sensitiveActionApprovalsInHarnessShared, personalVaultSettingsInHarnessShared, blueprintPackageResourcesInHarnessShared, blueprintPackageDependentsInHarnessShared, reportLibraryInHarnessShared, reportLibrarySharesInHarnessShared, moneyJournalRollupsInHarnessShared, moneyJournalMicroAccrualsInHarnessShared, sessionTurnsInHarnessShared, sessionTurnWindowsInHarnessShared, memoryAnchorsInHarnessShared, planAllocationProcessesInHarnessShared, daoHrRolesInHarnessShared, daoHrCandidatesInHarnessShared, providerPeriodReportLinesInHarnessShared, moneyJournalEntriesInHarnessShared, moneyJournalLinesInHarnessShared, experimentRunManifestsInHarnessShared, experimentManifestCasesInHarnessShared, sqlIntentRunsInHarnessShared, sqlIntentFamilyRunsInHarnessShared, sessionTasksInHarnessShared, sessionTaskWorkItemLinksInHarnessShared, planWorkBindingsInHarnessShared, testCaseRunsInHarnessShared, personalSyncStateInHarnessShared, appOwnerMappingsInHarnessShared, triggerWebhookSecretsInHarnessShared, personalIdentitiesInHarnessShared, reportLibraryChunksInHarnessShared, planSpecClauseRevisionsInHarnessShared, planSpecClausesInHarnessShared, harnessPlansInHarnessShared, providerIdentityMappingsInHarnessShared, dataSourceLegalHoldsInHarnessShared, workItemsInHarnessShared, organizationKeyCustodyInHarnessShared, organizationDataKeysInHarnessShared, chatRollupQueueInHarnessShared, workspaceHostsInHarnessShared, workspaceHostLogsInHarnessShared, workspaceHostOperationsInHarnessShared, daoHrContractTemplatesInHarnessShared, personalIdentityAliasesInHarnessShared, capabilityClassProviderBindingsInHarnessShared, potCapabilityClassBindingsInHarnessShared, sessionTurnChunksInHarnessShared, planDecisionsInHarnessShared, governancePolicyLayerVersionsInHarnessShared, personalPrivacyRulesInHarnessShared, workspaceHostEventsInHarnessShared, personalGrantsInHarnessShared, personalVaultImportUploadsInHarnessShared, experimentRunFinalizationsInHarnessShared, workspaceHostInitializationStepsInHarnessShared, docSectionsInHarnessShared, docSectionPredecessorsInHarnessShared, chatRetrievalUnitsInHarnessShared, personalDisclosuresInHarnessShared, planItemsInHarnessShared, cupboardMeteredAccountsInHarnessShared, cupboardFundedTurnsInHarnessShared, admissionRulesInHarnessShared, semanticCodeFilesInHarnessShared, semanticCodeFunctionsInHarnessShared, potEvalScoresInHarnessShared, spendChargesInHarnessShared, chatMessagesInHarnessShared, datatypeRegistryInHarnessShared, triggerDeliveriesInHarnessShared, cupKeeperScoresInHarnessShared, benchRunTasksInHarnessShared, customerWorkspacesInHarnessShared, workspaceGrantsInHarnessShared, workspaceHostResourcesInHarnessShared, triggerBindingsInHarnessShared, triggerPackInstallationsInHarnessShared, triageSnapshotsInHarnessShared, triageLedgerInHarnessShared, triggerRunsInHarnessShared, potsInHarnessShared, potMembersInHarnessShared, documentsInHarnessShared, personalVaultImportJobsInHarnessShared, daoHrContractsInHarnessShared, workspaceHostConnectionsInHarnessShared } from "./generated";
 
 export const governancePolicyLayersInHarnessSharedRelations = relations(governancePolicyLayersInHarnessShared, ({one, many}) => ({
 	governancePolicyLayersInHarnessShared: one(governancePolicyLayersInHarnessShared, {
@@ -327,6 +327,35 @@ export const chatBugSuggestionsInHarnessSharedRelations = relations(chatBugSugge
 	}),
 }));
 
+export const spendRemaindersInHarnessSharedRelations = relations(spendRemaindersInHarnessShared, ({one}) => ({
+	providerUsageEventsInHarnessShared: one(providerUsageEventsInHarnessShared, {
+		fields: [spendRemaindersInHarnessShared.provider, spendRemaindersInHarnessShared.providerEventId],
+		references: [providerUsageEventsInHarnessShared.provider, providerUsageEventsInHarnessShared.providerEventId]
+	}),
+	providerPeriodReportsInHarnessShared: one(providerPeriodReportsInHarnessShared, {
+		fields: [spendRemaindersInHarnessShared.reportId],
+		references: [providerPeriodReportsInHarnessShared.id]
+	}),
+}));
+
+export const providerUsageEventsInHarnessSharedRelations = relations(providerUsageEventsInHarnessShared, ({many}) => ({
+	spendRemaindersInHarnessShareds: many(spendRemaindersInHarnessShared),
+	spendChargesInHarnessShareds: many(spendChargesInHarnessShared),
+}));
+
+export const providerPeriodReportsInHarnessSharedRelations = relations(providerPeriodReportsInHarnessShared, ({many}) => ({
+	spendRemaindersInHarnessShareds: many(spendRemaindersInHarnessShared),
+	spendReconciliationsInHarnessShareds: many(spendReconciliationsInHarnessShared),
+	providerPeriodReportLinesInHarnessShareds: many(providerPeriodReportLinesInHarnessShared),
+}));
+
+export const spendReconciliationsInHarnessSharedRelations = relations(spendReconciliationsInHarnessShared, ({one}) => ({
+	providerPeriodReportsInHarnessShared: one(providerPeriodReportsInHarnessShared, {
+		fields: [spendReconciliationsInHarnessShared.reportId],
+		references: [providerPeriodReportsInHarnessShared.id]
+	}),
+}));
+
 export const memoryVecHarrierInHarnessSharedRelations = relations(memoryVecHarrierInHarnessShared, ({one}) => ({
 	memoryCanonicalInHarnessShared: one(memoryCanonicalInHarnessShared, {
 		fields: [memoryVecHarrierInHarnessShared.memoryId],
@@ -396,6 +425,21 @@ export const memoryRecallQueryTextInHarnessSharedRelations = relations(memoryRec
 
 export const memoryRecallStatsInHarnessSharedRelations = relations(memoryRecallStatsInHarnessShared, ({many}) => ({
 	memoryRecallQueryTextInHarnessShareds: many(memoryRecallQueryTextInHarnessShared),
+}));
+
+export const experimentCaseResultsInHarnessSharedRelations = relations(experimentCaseResultsInHarnessShared, ({one}) => ({
+	experimentCaseAttemptsInHarnessShared: one(experimentCaseAttemptsInHarnessShared, {
+		fields: [experimentCaseResultsInHarnessShared.workspaceId, experimentCaseResultsInHarnessShared.runId, experimentCaseResultsInHarnessShared.attemptId],
+		references: [experimentCaseAttemptsInHarnessShared.workspaceId, experimentCaseAttemptsInHarnessShared.runId, experimentCaseAttemptsInHarnessShared.attemptId]
+	}),
+}));
+
+export const experimentCaseAttemptsInHarnessSharedRelations = relations(experimentCaseAttemptsInHarnessShared, ({one, many}) => ({
+	experimentCaseResultsInHarnessShareds: many(experimentCaseResultsInHarnessShared),
+	experimentManifestCasesInHarnessShared: one(experimentManifestCasesInHarnessShared, {
+		fields: [experimentCaseAttemptsInHarnessShared.workspaceId, experimentCaseAttemptsInHarnessShared.runId, experimentCaseAttemptsInHarnessShared.armId, experimentCaseAttemptsInHarnessShared.caseId, experimentCaseAttemptsInHarnessShared.repeatIndex],
+		references: [experimentManifestCasesInHarnessShared.workspaceId, experimentManifestCasesInHarnessShared.runId, experimentManifestCasesInHarnessShared.armId, experimentManifestCasesInHarnessShared.caseId, experimentManifestCasesInHarnessShared.repeatIndex]
+	}),
 }));
 
 export const benchmarkRunResultInHarnessSharedRelations = relations(benchmarkRunResultInHarnessShared, ({one}) => ({
@@ -531,6 +575,17 @@ export const userPreferencesInHarnessSharedRelations = relations(userPreferences
 	}),
 }));
 
+export const spendMeasurementReusesInHarnessSharedRelations = relations(spendMeasurementReusesInHarnessShared, ({one}) => ({
+	spendAttemptBindingsInHarnessShared: one(spendAttemptBindingsInHarnessShared, {
+		fields: [spendMeasurementReusesInHarnessShared.reusedMeteringKey],
+		references: [spendAttemptBindingsInHarnessShared.meteringKey]
+	}),
+}));
+
+export const spendAttemptBindingsInHarnessSharedRelations = relations(spendAttemptBindingsInHarnessShared, ({many}) => ({
+	spendMeasurementReusesInHarnessShareds: many(spendMeasurementReusesInHarnessShared),
+}));
+
 export const documentPermissionMembersInHarnessSharedRelations = relations(documentPermissionMembersInHarnessShared, ({one}) => ({
 	documentPermissionListsInHarnessShared: one(documentPermissionListsInHarnessShared, {
 		fields: [documentPermissionMembersInHarnessShared.workspaceId, documentPermissionMembersInHarnessShared.listId],
@@ -664,6 +719,13 @@ export const daoHrRolesInHarnessSharedRelations = relations(daoHrRolesInHarnessS
 	daoHrCandidatesInHarnessShareds: many(daoHrCandidatesInHarnessShared),
 }));
 
+export const providerPeriodReportLinesInHarnessSharedRelations = relations(providerPeriodReportLinesInHarnessShared, ({one}) => ({
+	providerPeriodReportsInHarnessShared: one(providerPeriodReportsInHarnessShared, {
+		fields: [providerPeriodReportLinesInHarnessShared.reportId],
+		references: [providerPeriodReportsInHarnessShared.id]
+	}),
+}));
+
 export const moneyJournalLinesInHarnessSharedRelations = relations(moneyJournalLinesInHarnessShared, ({one}) => ({
 	moneyJournalEntriesInHarnessShared: one(moneyJournalEntriesInHarnessShared, {
 		fields: [moneyJournalLinesInHarnessShared.workspaceId, moneyJournalLinesInHarnessShared.entryId],
@@ -673,6 +735,19 @@ export const moneyJournalLinesInHarnessSharedRelations = relations(moneyJournalL
 
 export const moneyJournalEntriesInHarnessSharedRelations = relations(moneyJournalEntriesInHarnessShared, ({many}) => ({
 	moneyJournalLinesInHarnessShareds: many(moneyJournalLinesInHarnessShared),
+}));
+
+export const experimentManifestCasesInHarnessSharedRelations = relations(experimentManifestCasesInHarnessShared, ({one, many}) => ({
+	experimentRunManifestsInHarnessShared: one(experimentRunManifestsInHarnessShared, {
+		fields: [experimentManifestCasesInHarnessShared.workspaceId, experimentManifestCasesInHarnessShared.runId],
+		references: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId]
+	}),
+	experimentCaseAttemptsInHarnessShareds: many(experimentCaseAttemptsInHarnessShared),
+}));
+
+export const experimentRunManifestsInHarnessSharedRelations = relations(experimentRunManifestsInHarnessShared, ({many}) => ({
+	experimentManifestCasesInHarnessShareds: many(experimentManifestCasesInHarnessShared),
+	experimentRunFinalizationsInHarnessShareds: many(experimentRunFinalizationsInHarnessShared),
 }));
 
 export const sqlIntentFamilyRunsInHarnessSharedRelations = relations(sqlIntentFamilyRunsInHarnessShared, ({one}) => ({
@@ -946,6 +1021,13 @@ export const personalVaultImportUploadsInHarnessSharedRelations = relations(pers
 	}),
 }));
 
+export const experimentRunFinalizationsInHarnessSharedRelations = relations(experimentRunFinalizationsInHarnessShared, ({one}) => ({
+	experimentRunManifestsInHarnessShared: one(experimentRunManifestsInHarnessShared, {
+		fields: [experimentRunFinalizationsInHarnessShared.workspaceId, experimentRunFinalizationsInHarnessShared.runId],
+		references: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId]
+	}),
+}));
+
 export const workspaceHostInitializationStepsInHarnessSharedRelations = relations(workspaceHostInitializationStepsInHarnessShared, ({one}) => ({
 	workspaceHostsInHarnessShared: one(workspaceHostsInHarnessShared, {
 		fields: [workspaceHostInitializationStepsInHarnessShared.workspaceId, workspaceHostInitializationStepsInHarnessShared.hostId],
@@ -1018,6 +1100,13 @@ export const potEvalScoresInHarnessSharedRelations = relations(potEvalScoresInHa
 	potEvalRunsInHarnessShared: one(potEvalRunsInHarnessShared, {
 		fields: [potEvalScoresInHarnessShared.runId],
 		references: [potEvalRunsInHarnessShared.runId]
+	}),
+}));
+
+export const spendChargesInHarnessSharedRelations = relations(spendChargesInHarnessShared, ({one}) => ({
+	providerUsageEventsInHarnessShared: one(providerUsageEventsInHarnessShared, {
+		fields: [spendChargesInHarnessShared.provider, spendChargesInHarnessShared.providerEventId],
+		references: [providerUsageEventsInHarnessShared.provider, providerUsageEventsInHarnessShared.providerEventId]
 	}),
 }));
 

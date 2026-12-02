@@ -763,6 +763,7 @@ export const agentUsageSamplesInHarnessShared = harnessShared.table("agent_usage
 	index("agent_usage_samples_ws_bucket_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.bucketKey.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")),
 	uniqueIndex("agent_usage_samples_ws_event_key_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.usageEventKey.asc().nullsLast().op("text_ops")).where(sql`(usage_event_key IS NOT NULL)`),
 	index("agent_usage_samples_ws_goal_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.goalId.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(goal_id IS NOT NULL)`),
+	index("agent_usage_samples_ws_jsonl_id_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.id.asc().nullsLast().op("int8_ops")).where(sql`(source = 'jsonl'::text)`),
 	index("agent_usage_samples_ws_role_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.role.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(role IS NOT NULL)`),
 	index("agent_usage_samples_ws_session_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.sessionId.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(session_id IS NOT NULL)`),
 	index("agent_usage_samples_ws_trigger_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.turnTrigger.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(turn_trigger IS NOT NULL)`),
@@ -4514,6 +4515,155 @@ export const executedActionsConsolidatedInHarnessShared = harnessShared.table("e
 }, (table) => [
 	index("executed_actions_consolidated_recent_idx").using("btree", table.harnessSlug.asc().nullsLast().op("text_ops"), table.executedAt.desc().nullsFirst().op("timestamptz_ops")),
 	primaryKey({ columns: [table.actionId, table.harnessSlug], name: "executed_actions_consolidated_pkey"}),
+]);
+
+export const experimentCaseAttemptsInHarnessShared = harnessShared.table("experiment_case_attempts", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	attemptId: text("attempt_id").notNull(),
+	armId: text("arm_id").notNull(),
+	caseId: text("case_id").notNull(),
+	repeatIndex: integer("repeat_index").notNull(),
+	generation: integer().notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId, table.armId, table.caseId, table.repeatIndex],
+			foreignColumns: [experimentManifestCasesInHarnessShared.workspaceId, experimentManifestCasesInHarnessShared.runId, experimentManifestCasesInHarnessShared.armId, experimentManifestCasesInHarnessShared.caseId, experimentManifestCasesInHarnessShared.repeatIndex],
+			name: "experiment_case_attempts_workspace_id_run_id_arm_id_case_i_fkey"
+		}),
+	primaryKey({ columns: [table.attemptId, table.runId, table.workspaceId], name: "experiment_case_attempts_pkey"}),
+	check("experiment_case_attempts_attempt_id_check", sql`octet_length(attempt_id) <= harness_shared.experiment_identity_limit()`),
+]);
+
+export const experimentCaseResultsInHarnessShared = harnessShared.table("experiment_case_results", {
+	resultId: bigserial("result_id", { mode: "bigint" }).primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	attemptId: text("attempt_id").notNull(),
+	armId: text("arm_id").notNull(),
+	caseId: text("case_id").notNull(),
+	repeatIndex: integer("repeat_index").notNull(),
+	generation: integer().notNull(),
+	outcome: text().notNull(),
+	inputFingerprint: text("input_fingerprint").notNull(),
+	outputRef: text("output_ref"),
+	observedRefs: jsonb("observed_refs").default([]).notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId, table.attemptId],
+			foreignColumns: [experimentCaseAttemptsInHarnessShared.workspaceId, experimentCaseAttemptsInHarnessShared.runId, experimentCaseAttemptsInHarnessShared.attemptId],
+			name: "experiment_case_results_workspace_id_run_id_attempt_id_fkey"
+		}),
+	unique("experiment_case_results_workspace_id_run_id_attempt_id_key").on(table.attemptId, table.runId, table.workspaceId),
+	unique("experiment_case_results_workspace_id_run_id_generation_arm__key").on(table.armId, table.caseId, table.generation, table.repeatIndex, table.runId, table.workspaceId),
+	check("experiment_case_results_input_fingerprint_check", sql`input_fingerprint ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_case_results_outcome_check", sql`outcome = ANY (ARRAY['pass'::text, 'fail'::text, 'error'::text, 'skip'::text])`),
+	primaryKey({ columns: [table.resultId], name: "experiment_case_results_pkey"}),
+
+]);
+
+export const experimentComparisonContractsInHarnessShared = harnessShared.table("experiment_comparison_contracts", {
+	workspaceId: text("workspace_id").notNull(),
+	batteryId: text("battery_id").notNull(),
+	testId: text("test_id").default('code-revision').notNull(),
+	contract: jsonb().notNull(),
+	contractDigest: text("contract_digest").notNull(),
+	tieRule: jsonb("tie_rule").notNull(),
+	armIdentities: jsonb("arm_identities").default([]).notNull(),
+	fixedAt: timestamp("fixed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	firstResultAt: timestamp("first_result_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	primaryKey({ columns: [table.batteryId, table.workspaceId], name: "experiment_comparison_contracts_pkey"}),
+	check("experiment_comparison_contracts_contract_digest_check", sql`contract_digest ~ '^[0-9a-f]{64}$'::text`),
+]);
+
+export const experimentManifestCasesInHarnessShared = harnessShared.table("experiment_manifest_cases", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	armId: text("arm_id").notNull(),
+	caseId: text("case_id").notNull(),
+	repeatIndex: integer("repeat_index").notNull(),
+	caseOrdinal: integer("case_ordinal").notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId],
+			foreignColumns: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId],
+			name: "experiment_manifest_cases_workspace_id_run_id_fkey"
+		}),
+	primaryKey({ columns: [table.armId, table.caseId, table.repeatIndex, table.runId, table.workspaceId], name: "experiment_manifest_cases_pkey"}),
+	unique("experiment_manifest_cases_workspace_id_run_id_case_ordinal_key").on(table.caseOrdinal, table.runId, table.workspaceId),
+	check("experiment_manifest_cases_arm_id_check", sql`octet_length(arm_id) <= harness_shared.experiment_identity_limit()`),
+	check("experiment_manifest_cases_case_id_check", sql`octet_length(case_id) <= harness_shared.experiment_identity_limit()`),
+	check("experiment_manifest_cases_case_ordinal_check", sql`case_ordinal >= 0`),
+	check("experiment_manifest_cases_repeat_index_check", sql`repeat_index >= 0`),
+]);
+
+export const experimentReferenceObjectsInHarnessShared = harnessShared.table("experiment_reference_objects", {
+	workspaceId: text("workspace_id").notNull(),
+	kind: text().notNull(),
+	ref: text().notNull(),
+	contentDigest: text("content_digest").notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.kind, table.ref, table.workspaceId], name: "experiment_reference_objects_pkey"}),
+	check("experiment_reference_objects_content_digest_check", sql`content_digest ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_reference_objects_kind_check", sql`kind = ANY (ARRAY['build'::text, 'runtime'::text, 'method'::text])`),
+	check("experiment_reference_objects_ref_check", sql`octet_length(ref) <= harness_shared.experiment_identity_limit()`),
+]);
+
+export const experimentRunFinalizationsInHarnessShared = harnessShared.table("experiment_run_finalizations", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	generation: integer().notNull(),
+	manifestHash: text("manifest_hash").notNull(),
+	totalCount: integer("total_count").notNull(),
+	recordedCount: integer("recorded_count").notNull(),
+	omittedCount: integer("omitted_count").notNull(),
+	omittedCases: jsonb("omitted_cases").notNull(),
+	omittedRepeats: integer("omitted_repeats").notNull(),
+	disclosedNewAttempts: jsonb("disclosed_new_attempts").default([]).notNull(),
+	receiptHash: text("receipt_hash").notNull(),
+	finalizedAt: timestamp("finalized_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId],
+			foreignColumns: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId],
+			name: "experiment_run_finalizations_workspace_id_run_id_fkey"
+		}),
+	primaryKey({ columns: [table.generation, table.runId, table.workspaceId], name: "experiment_run_finalizations_pkey"}),
+	check("experiment_run_finalizations_check", sql`(recorded_count + omitted_count) = total_count`),
+	check("experiment_run_finalizations_check1", sql`omitted_count = jsonb_array_length(omitted_cases)`),
+	check("experiment_run_finalizations_disclosed_new_attempts_check", sql`jsonb_typeof(disclosed_new_attempts) = 'array'::text`),
+	check("experiment_run_finalizations_generation_check", sql`generation >= 1`),
+	check("experiment_run_finalizations_manifest_hash_check", sql`manifest_hash ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_finalizations_omitted_cases_check", sql`jsonb_typeof(omitted_cases) = 'array'::text`),
+	check("experiment_run_finalizations_omitted_count_check", sql`omitted_count >= 0`),
+	check("experiment_run_finalizations_omitted_repeats_check", sql`omitted_repeats >= 0`),
+	check("experiment_run_finalizations_receipt_hash_check", sql`receipt_hash ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_finalizations_recorded_count_check", sql`recorded_count >= 0`),
+	check("experiment_run_finalizations_total_count_check", sql`total_count >= 0`),
+]);
+
+export const experimentRunManifestsInHarnessShared = harnessShared.table("experiment_run_manifests", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	batteryId: text("battery_id").notNull(),
+	subjectRef: text("subject_ref").notNull(),
+	manifestHash: text("manifest_hash").notNull(),
+	refs: jsonb().notNull(),
+	declaredRepeats: integer("declared_repeats").notNull(),
+	pageSize: integer("page_size").notNull(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("experiment_run_manifests_subject_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.subjectRef.asc().nullsLast().op("text_ops"), table.startedAt.desc().nullsFirst().op("timestamptz_ops")),
+	primaryKey({ columns: [table.runId, table.workspaceId], name: "experiment_run_manifests_pkey"}),
+	check("experiment_run_manifests_declared_repeats_check", sql`declared_repeats >= 1`),
+	check("experiment_run_manifests_manifest_hash_check", sql`manifest_hash ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_manifests_page_size_check", sql`(page_size >= 1) AND (page_size <= 10000)`),
+	check("experiment_run_manifests_refs_check", sql`jsonb_typeof(refs) = 'array'::text`),
+	check("experiment_run_manifests_run_id_check", sql`octet_length(run_id) <= harness_shared.experiment_identity_limit()`),
 ]);
 
 export const experimentRunsInHarnessShared = harnessShared.table("experiment_runs", {
@@ -10616,6 +10766,70 @@ export const providerIdentityMappingsInHarnessShared = harnessShared.table("prov
 	check("provider_identity_mappings_revocation_chk", sql`(revoked_at IS NULL) = (revoked_by IS NULL)`),
 ]);
 
+export const providerPeriodReportLinesInHarnessShared = harnessShared.table("provider_period_report_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	reportId: bigint("report_id", { mode: "number" }).notNull(),
+	providerEventId: text("provider_event_id").notNull(),
+	currency: text().notNull(),
+	pricingVersion: text("pricing_version"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountMinor: bigint("amount_minor", { mode: "number" }),
+	dims: jsonb().default({}).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.reportId],
+			foreignColumns: [providerPeriodReportsInHarnessShared.id],
+			name: "provider_period_report_lines_report_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.providerEventId, table.reportId], name: "provider_period_report_lines_pkey"}),
+	check("provider_period_report_lines_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("provider_period_report_lines_dims_check", sql`jsonb_typeof(dims) = 'object'::text`),
+	check("provider_period_report_lines_provider_event_id_check", sql`length(btrim(provider_event_id)) > 0`),
+]);
+
+export const providerPeriodReportsInHarnessShared = harnessShared.table("provider_period_reports", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	provider: text().notNull(),
+	periodStart: timestamp("period_start", { withTimezone: true, mode: 'string' }).notNull(),
+	periodEnd: timestamp("period_end", { withTimezone: true, mode: 'string' }).notNull(),
+	revision: integer().notNull(),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	unique("provider_period_reports_workspace_id_provider_period_start__key").on(table.periodStart, table.provider, table.revision, table.workspaceId),
+	check("provider_period_reports_check", sql`period_end > period_start`),
+	check("provider_period_reports_provider_check", sql`length(btrim(provider)) > 0`),
+	check("provider_period_reports_revision_check", sql`revision >= 1`),
+	check("provider_period_reports_workspace_id_check", sql`length(btrim(workspace_id)) > 0`),
+]);
+
+export const providerUsageEventsInHarnessShared = harnessShared.table("provider_usage_events", {
+	provider: text().notNull(),
+	providerEventId: text("provider_event_id").notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	kind: text().notNull(),
+	occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'string' }).notNull(),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	currency: text().notNull(),
+	dims: jsonb().default({}).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	providerAmountMinor: bigint("provider_amount_minor", { mode: "number" }),
+	meteringKey: text("metering_key"),
+	runId: text("run_id"),
+	deliveryCount: integer("delivery_count").default(1).notNull(),
+}, (table) => [
+	index("provider_usage_events_ws_occurred_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.provider.asc().nullsLast().op("text_ops"), table.occurredAt.asc().nullsLast().op("timestamptz_ops")),
+	primaryKey({ columns: [table.provider, table.providerEventId], name: "provider_usage_events_pkey"}),
+	check("provider_usage_events_check", sql`(kind <> 'adjustment'::text) OR (provider_amount_minor IS NOT NULL)`),
+	check("provider_usage_events_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("provider_usage_events_delivery_count_check", sql`delivery_count >= 1`),
+	check("provider_usage_events_dims_check", sql`jsonb_typeof(dims) = 'object'::text`),
+	check("provider_usage_events_kind_check", sql`kind = ANY (ARRAY['usage'::text, 'adjustment'::text, 'estimate'::text, 'reservation'::text])`),
+	check("provider_usage_events_provider_check", sql`length(btrim(provider)) > 0`),
+	check("provider_usage_events_provider_event_id_check", sql`length(btrim(provider_event_id)) > 0`),
+	check("provider_usage_events_workspace_id_check", sql`length(btrim(workspace_id)) > 0`),
+]);
+
 export const provisionAuditLogInHarnessShared = harnessShared.table("provision_audit_log", {
 	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
 	workspaceId: text("workspace_id").notNull(),
@@ -12556,6 +12770,189 @@ export const specEvidenceBindingsInHarnessShared = harnessShared.table("spec_evi
 	check("spec_evidence_bindings_spec_revision_check", sql`spec_revision > 0`),
 	check("spec_evidence_bindings_test_fingerprint_check", sql`(test_fingerprint IS NULL) OR (length(btrim(test_fingerprint)) > 0)`),
 	check("spec_evidence_bindings_verifies_binding_check", sql`(evidence_kind = 'independent-verification'::text) = (verifies_binding_id IS NOT NULL)`),
+]);
+
+export const spendAttemptBindingsInHarnessShared = harnessShared.table("spend_attempt_bindings", {
+	meteringKey: text("metering_key").primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	purpose: text().notNull(),
+	planSlug: text("plan_slug"),
+	workItemId: text("work_item_id"),
+	runId: text("run_id"),
+	attemptId: text("attempt_id").notNull(),
+	phase: text(),
+	payerKind: text("payer_kind").notNull(),
+	payerRef: text("payer_ref").notNull(),
+	requestedBy: text("requested_by"),
+	outcome: text(),
+	boundAt: timestamp("bound_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("spend_attempt_bindings_attempt_id_check", sql`length(btrim(attempt_id)) > 0`),
+	check("spend_attempt_bindings_metering_key_check", sql`length(btrim(metering_key)) > 0`),
+	check("spend_attempt_bindings_outcome_check", sql`outcome = ANY (ARRAY['succeeded'::text, 'failed'::text])`),
+	check("spend_attempt_bindings_payer_kind_check", sql`payer_kind = ANY (ARRAY['plan'::text, 'workspace'::text])`),
+	check("spend_attempt_bindings_payer_ref_check", sql`length(btrim(payer_ref)) > 0`),
+	check("spend_attempt_bindings_purpose_check", sql`purpose = ANY (ARRAY['work'::text, 'judge'::text, 'grader'::text, 'comparison'::text, 'grade'::text])`),
+	check("spend_attempt_bindings_workspace_id_check", sql`length(btrim(workspace_id)) > 0`),
+	primaryKey({ columns: [table.meteringKey], name: "spend_attempt_bindings_pkey"}),
+
+]);
+
+export const spendChargesInHarnessShared = harnessShared.table("spend_charges", {
+	provider: text().notNull(),
+	providerEventId: text("provider_event_id").notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	payerKind: text("payer_kind").notNull(),
+	payerRef: text("payer_ref").notNull(),
+	attribution: text().notNull(),
+	planSlug: text("plan_slug"),
+	attemptId: text("attempt_id"),
+	phase: text(),
+	meteringKey: text("metering_key"),
+	runId: text("run_id"),
+	currency: text().notNull(),
+	pricingVersion: text("pricing_version").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountNano: bigint("amount_nano", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+	pricedAt: timestamp("priced_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("spend_charges_payer_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.payerKind.asc().nullsLast().op("text_ops"), table.payerRef.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.provider, table.providerEventId],
+			foreignColumns: [providerUsageEventsInHarnessShared.provider, providerUsageEventsInHarnessShared.providerEventId],
+			name: "spend_charges_provider_provider_event_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.provider, table.providerEventId], name: "spend_charges_pkey"}),
+	check("spend_charges_attribution_check", sql`attribution = ANY (ARRAY['bound'::text, 'run-derived'::text])`),
+	check("spend_charges_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("spend_charges_payer_kind_check", sql`payer_kind = ANY (ARRAY['plan'::text, 'workspace'::text])`),
+	check("spend_charges_payer_ref_check", sql`length(btrim(payer_ref)) > 0`),
+]);
+
+export const spendMeasurementReusesInHarnessShared = harnessShared.table("spend_measurement_reuses", {
+	reusedMeteringKey: text("reused_metering_key").notNull(),
+	reusingPlanSlug: text("reusing_plan_slug").notNull(),
+	reusingAttemptId: text("reusing_attempt_id").notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.reusedMeteringKey],
+			foreignColumns: [spendAttemptBindingsInHarnessShared.meteringKey],
+			name: "spend_measurement_reuses_reused_metering_key_fkey"
+		}),
+	primaryKey({ columns: [table.reusedMeteringKey, table.reusingAttemptId, table.reusingPlanSlug], name: "spend_measurement_reuses_pkey"}),
+	check("spend_measurement_reuses_reusing_attempt_id_check", sql`length(btrim(reusing_attempt_id)) > 0`),
+	check("spend_measurement_reuses_reusing_plan_slug_check", sql`length(btrim(reusing_plan_slug)) > 0`),
+]);
+
+export const spendPricingVersionsInHarnessShared = harnessShared.table("spend_pricing_versions", {
+	provider: text().notNull(),
+	pricingVersion: text("pricing_version").notNull(),
+	currency: text().notNull(),
+	effectiveFrom: timestamp("effective_from", { withTimezone: true, mode: 'string' }).notNull(),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	rates: jsonb().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.pricingVersion, table.provider], name: "spend_pricing_versions_pkey"}),
+	unique("spend_pricing_versions_provider_currency_effective_from_key").on(table.currency, table.effectiveFrom, table.provider),
+	check("spend_pricing_versions_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("spend_pricing_versions_pricing_version_check", sql`length(btrim(pricing_version)) > 0`),
+	check("spend_pricing_versions_provider_check", sql`length(btrim(provider)) > 0`),
+	check("spend_pricing_versions_rates_check", sql`jsonb_typeof(rates) = 'object'::text`),
+]);
+
+export const spendReconciliationsInHarnessShared = harnessShared.table("spend_reconciliations", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	reportId: bigint("report_id", { mode: "number" }).notNull(),
+	currency: text().notNull(),
+	pricingVersion: text("pricing_version").default('').notNull(),
+	unit: text().notNull(),
+	status: text().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	providerTotalMinor: bigint("provider_total_minor", { mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	chargedMinor: bigint("charged_minor", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	remainderMinor: bigint("remainder_minor", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	roundingMinor: bigint("rounding_minor", { mode: "number" }).notNull(),
+	missingEvents: jsonb("missing_events").default([]).notNull(),
+	unmatchedCharges: jsonb("unmatched_charges").default([]).notNull(),
+	failures: jsonb().default([]).notNull(),
+	dimensionTotals: jsonb("dimension_totals").default({}).notNull(),
+	reconciledAt: timestamp("reconciled_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.reportId],
+			foreignColumns: [providerPeriodReportsInHarnessShared.id],
+			name: "spend_reconciliations_report_id_fkey"
+		}).onDelete("cascade"),
+	unique("spend_reconciliations_report_id_currency_pricing_version_key").on(table.currency, table.pricingVersion, table.reportId),
+	check("spend_reconciliations_check", sql`(unit = 'currency'::text) = (provider_total_minor IS NOT NULL)`),
+	check("spend_reconciliations_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("spend_reconciliations_dimension_totals_check", sql`jsonb_typeof(dimension_totals) = 'object'::text`),
+	check("spend_reconciliations_failures_check", sql`jsonb_typeof(failures) = 'array'::text`),
+	check("spend_reconciliations_missing_events_check", sql`jsonb_typeof(missing_events) = 'array'::text`),
+	check("spend_reconciliations_status_check", sql`status = ANY (ARRAY['pass'::text, 'fail'::text])`),
+	check("spend_reconciliations_unit_check", sql`unit = ANY (ARRAY['currency'::text, 'dimensions'::text])`),
+	check("spend_reconciliations_unmatched_charges_check", sql`jsonb_typeof(unmatched_charges) = 'array'::text`),
+]);
+
+export const spendRemaindersInHarnessShared = harnessShared.table("spend_remainders", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	provider: text().notNull(),
+	providerEventId: text("provider_event_id"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	reportId: bigint("report_id", { mode: "number" }),
+	reason: text().notNull(),
+	currency: text().notNull(),
+	pricingVersion: text("pricing_version"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountNano: bigint("amount_nano", { mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountMinor: bigint("amount_minor", { mode: "number" }),
+	dims: jsonb().default({}).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("spend_remainders_event_uidx").using("btree", table.provider.asc().nullsLast().op("text_ops"), table.providerEventId.asc().nullsLast().op("text_ops")).where(sql`(provider_event_id IS NOT NULL)`),
+	uniqueIndex("spend_remainders_rounding_uidx").using("btree", sql`report_id`, sql`currency`, sql`COALESCE(pricing_version, ''::text)`).where(sql`(reason = 'rounding'::text)`),
+	foreignKey({
+			columns: [table.provider, table.providerEventId],
+			foreignColumns: [providerUsageEventsInHarnessShared.provider, providerUsageEventsInHarnessShared.providerEventId],
+			name: "spend_remainders_provider_provider_event_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.reportId],
+			foreignColumns: [providerPeriodReportsInHarnessShared.id],
+			name: "spend_remainders_report_id_fkey"
+		}).onDelete("cascade"),
+	check("spend_remainders_check", sql`(reason = 'rounding'::text) = (provider_event_id IS NULL)`),
+	check("spend_remainders_check1", sql`(reason <> 'rounding'::text) OR (report_id IS NOT NULL)`),
+	check("spend_remainders_check2", sql`(reason = 'missing-pricing'::text) = (amount_minor IS NULL)`),
+	check("spend_remainders_currency_check", sql`currency ~ '^[A-Z]{3}$'::text`),
+	check("spend_remainders_dims_check", sql`jsonb_typeof(dims) = 'object'::text`),
+	check("spend_remainders_reason_check", sql`reason = ANY (ARRAY['missing-pricing'::text, 'no-derivable-owner'::text, 'provider-adjustment'::text, 'rounding'::text])`),
+	check("spend_remainders_workspace_id_check", sql`length(btrim(workspace_id)) > 0`),
+]);
+
+export const spendRunBindingsInHarnessShared = harnessShared.table("spend_run_bindings", {
+	runId: text("run_id").primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	planSlug: text("plan_slug"),
+	payerKind: text("payer_kind").notNull(),
+	payerRef: text("payer_ref").notNull(),
+	boundAt: timestamp("bound_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("spend_run_bindings_payer_kind_check", sql`payer_kind = ANY (ARRAY['plan'::text, 'workspace'::text])`),
+	check("spend_run_bindings_payer_ref_check", sql`length(btrim(payer_ref)) > 0`),
+	check("spend_run_bindings_run_id_check", sql`length(btrim(run_id)) > 0`),
+	check("spend_run_bindings_workspace_id_check", sql`length(btrim(workspace_id)) > 0`),
+	primaryKey({ columns: [table.runId], name: "spend_run_bindings_pkey"}),
+
 ]);
 
 export const sqlCandidateReviewsInHarnessShared = harnessShared.table("sql_candidate_reviews", {
