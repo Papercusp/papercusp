@@ -4656,14 +4656,67 @@ export const experimentRunManifestsInHarnessShared = harnessShared.table("experi
 	declaredRepeats: integer("declared_repeats").notNull(),
 	pageSize: integer("page_size").notNull(),
 	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
+	planAllocationId: uuid("plan_allocation_id"),
+	approvalId: uuid("approval_id"),
+	runRole: text("run_role"),
+	aaSetId: text("aa_set_id"),
+	subjectFp: text("subject_fp"),
+	fixtureFp: text("fixture_fp"),
+	methodFp: text("method_fp"),
+	runtimeFp: text("runtime_fp"),
+	subjectTree: text("subject_tree"),
+	commitSha: text("commit_sha"),
+	dirty: boolean(),
+	isolated: boolean(),
+}, (table): PgTableExtraConfigValue[] => [
+	index("experiment_run_manifests_allocation_idx").using("btree", table.planAllocationId.asc().nullsLast().op("uuid_ops")).where(sql`(plan_allocation_id IS NOT NULL)`),
+	index("experiment_run_manifests_approval_idx").using("btree", table.approvalId.asc().nullsLast().op("uuid_ops")).where(sql`(approval_id IS NOT NULL)`),
+	index("experiment_run_manifests_commit_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.commitSha.asc().nullsLast().op("text_ops")).where(sql`(commit_sha IS NOT NULL)`),
+	index("experiment_run_manifests_subject_fp_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.subjectFp.asc().nullsLast().op("text_ops")).where(sql`(subject_fp IS NOT NULL)`),
 	index("experiment_run_manifests_subject_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.subjectRef.asc().nullsLast().op("text_ops"), table.startedAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("experiment_run_manifests_tree_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.subjectTree.asc().nullsLast().op("text_ops")).where(sql`(subject_tree IS NOT NULL)`),
+	foreignKey({
+			columns: [table.approvalId],
+			foreignColumns: [planApprovalRevisionsInHarnessShared.approvalId],
+			name: "experiment_run_manifests_approval_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.planAllocationId],
+			foreignColumns: [planWorkAllocationsInHarnessShared.allocationId],
+			name: "experiment_run_manifests_plan_allocation_id_fkey"
+		}),
 	primaryKey({ columns: [table.runId, table.workspaceId], name: "experiment_run_manifests_pkey"}),
+	check("experiment_run_manifests_aa_set_ck", sql`(run_role IS NULL) OR ((run_role = 'aa'::text) = (aa_set_id IS NOT NULL))`),
+	check("experiment_run_manifests_candidate_approval_ck", sql`(run_role IS DISTINCT FROM 'candidate'::text) OR ((approval_id IS NOT NULL) AND (plan_allocation_id IS NOT NULL))`),
+	check("experiment_run_manifests_commit_sha_check", sql`commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
 	check("experiment_run_manifests_declared_repeats_check", sql`declared_repeats >= 1`),
+	check("experiment_run_manifests_fixture_fp_check", sql`fixture_fp ~ '^[0-9a-f]{64}$'::text`),
 	check("experiment_run_manifests_manifest_hash_check", sql`manifest_hash ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_manifests_method_fp_check", sql`method_fp ~ '^[0-9a-f]{64}$'::text`),
 	check("experiment_run_manifests_page_size_check", sql`(page_size >= 1) AND (page_size <= 10000)`),
 	check("experiment_run_manifests_refs_check", sql`jsonb_typeof(refs) = 'array'::text`),
 	check("experiment_run_manifests_run_id_check", sql`octet_length(run_id) <= harness_shared.experiment_identity_limit()`),
+	check("experiment_run_manifests_run_role_check", sql`run_role = ANY (ARRAY['baseline'::text, 'candidate'::text, 'aa'::text, 'standalone'::text, 'experiment'::text])`),
+	check("experiment_run_manifests_runtime_fp_check", sql`runtime_fp ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_manifests_standalone_plan_free_ck", sql`(run_role IS DISTINCT FROM 'standalone'::text) OR (plan_allocation_id IS NULL)`),
+	check("experiment_run_manifests_subject_fp_check", sql`subject_fp ~ '^[0-9a-f]{64}$'::text`),
+	check("experiment_run_manifests_subject_tree_check", sql`subject_tree ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
+]);
+
+export const experimentRunMeasurementsInHarnessShared = harnessShared.table("experiment_run_measurements", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	metric: text().notNull(),
+	value: numeric().notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId],
+			foreignColumns: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId],
+			name: "experiment_run_measurements_workspace_id_run_id_fkey"
+		}),
+	primaryKey({ columns: [table.metric, table.runId, table.workspaceId], name: "experiment_run_measurements_pkey"}),
+	check("experiment_run_measurements_metric_check", sql`metric <> ''::text`),
 ]);
 
 export const experimentRunsInHarnessShared = harnessShared.table("experiment_runs", {
@@ -9212,6 +9265,84 @@ export const planAnchorNoticesInHarnessShared = harnessShared.table("plan_anchor
 	pgPolicy("plan_anchor_notices_workspace", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
 ]);
 
+export const planApprovalRevisionsInHarnessShared = harnessShared.table("plan_approval_revisions", {
+	approvalId: uuid("approval_id").defaultRandom().primaryKey().notNull(),
+	workspaceId: text("workspace_id").notNull(),
+	harnessSlug: text("harness_slug").notNull(),
+	planSlug: text("plan_slug").notNull(),
+	revisionNo: integer("revision_no").notNull(),
+	supersedes: uuid(),
+	stage: text().notNull(),
+	discoveryRef: text("discovery_ref").notNull(),
+	baselineRunId: text("baseline_run_id").notNull(),
+	baselineValue: numeric("baseline_value").notNull(),
+	outcome: text().notNull(),
+	outcomeTarget: numeric("outcome_target").notNull(),
+	direction: text().notNull(),
+	minGain: numeric("min_gain").notNull(),
+	guardrails: jsonb().notNull(),
+	uncertaintyRule: jsonb("uncertainty_rule").notNull(),
+	workload: text().notNull(),
+	units: text().notNull(),
+	repetitions: integer().notNull(),
+	aaStatistic: text("aa_statistic").notNull(),
+	aaRepeats: integer("aa_repeats").notNull(),
+	aaSetIds: text("aa_set_ids").array().default([]).notNull(),
+	aaRunIds: text("aa_run_ids").array().default([]).notNull(),
+	aaVariation: numeric("aa_variation"),
+	uncertaintyBound: numeric("uncertainty_bound"),
+	candidateCommitSha: text("candidate_commit_sha").notNull(),
+	candidateTree: text("candidate_tree").notNull(),
+	candidateSubjectFp: text("candidate_subject_fp").notNull(),
+	priorExposureRunIds: text("prior_exposure_run_ids").array().default([]).notNull(),
+	authorId: text("author_id").notNull(),
+	approverId: text("approver_id").notNull(),
+	contentDigest: text("content_digest").notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	index("plan_approval_revisions_plan_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.harnessSlug.asc().nullsLast().op("text_ops"), table.planSlug.asc().nullsLast().op("text_ops"), table.revisionNo.desc().nullsFirst().op("int4_ops")),
+	foreignKey({
+			columns: [table.supersedes],
+			foreignColumns: [table.approvalId],
+			name: "plan_approval_revisions_supersedes_fkey"
+		}),
+	foreignKey({
+			columns: [table.workspaceId, table.baselineRunId],
+			foreignColumns: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId],
+			name: "plan_approval_revisions_workspace_id_baseline_run_id_fkey"
+		}),
+	unique("plan_approval_revisions_workspace_id_harness_slug_plan_slug_key").on(table.harnessSlug, table.planSlug, table.revisionNo, table.workspaceId),
+	check("plan_approval_revisions_aa_repeats_check", sql`aa_repeats >= 1`),
+	check("plan_approval_revisions_aa_statistic_check", sql`aa_statistic = ANY (ARRAY['range'::text, 'stddev'::text])`),
+	check("plan_approval_revisions_approver_id_check", sql`approver_id <> ''::text`),
+	check("plan_approval_revisions_author_id_check", sql`author_id <> ''::text`),
+	check("plan_approval_revisions_baseline_run_id_check", sql`baseline_run_id <> ''::text`),
+	check("plan_approval_revisions_candidate_commit_sha_check", sql`candidate_commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
+	check("plan_approval_revisions_candidate_subject_fp_check", sql`candidate_subject_fp ~ '^[0-9a-f]{64}$'::text`),
+	check("plan_approval_revisions_candidate_tree_check", sql`candidate_tree ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
+	check("plan_approval_revisions_check", sql`(revision_no = 1) = (supersedes IS NULL)`),
+	check("plan_approval_revisions_check1", sql`approver_id <> author_id`),
+	check("plan_approval_revisions_check2", sql`(stage <> 'aa-preregistration'::text) OR ((cardinality(aa_set_ids) = 0) AND (cardinality(aa_run_ids) = 0) AND (aa_variation IS NULL) AND (uncertainty_bound IS NULL))`),
+	check("plan_approval_revisions_check3", sql`(stage <> 'approval'::text) OR ((cardinality(aa_set_ids) >= 1) AND (cardinality(aa_run_ids) >= 3) AND (aa_variation IS NOT NULL) AND (uncertainty_bound IS NOT NULL) AND (uncertainty_bound >= aa_variation))`),
+	check("plan_approval_revisions_content_digest_check", sql`content_digest ~ '^[0-9a-f]{64}$'::text`),
+	check("plan_approval_revisions_direction_check", sql`direction = ANY (ARRAY['increase'::text, 'decrease'::text])`),
+	check("plan_approval_revisions_discovery_ref_check", sql`discovery_ref <> ''::text`),
+	check("plan_approval_revisions_guardrails_check", sql`jsonb_typeof(guardrails) = 'array'::text`),
+	check("plan_approval_revisions_harness_slug_check", sql`harness_slug <> ''::text`),
+	check("plan_approval_revisions_min_gain_check", sql`min_gain >= (0)::numeric`),
+	check("plan_approval_revisions_outcome_check", sql`outcome <> ''::text`),
+	check("plan_approval_revisions_plan_slug_check", sql`plan_slug <> ''::text`),
+	check("plan_approval_revisions_repetitions_check", sql`repetitions >= 1`),
+	check("plan_approval_revisions_revision_no_check", sql`revision_no >= 1`),
+	check("plan_approval_revisions_stage_check", sql`stage = ANY (ARRAY['aa-preregistration'::text, 'approval'::text])`),
+	check("plan_approval_revisions_uncertainty_rule_check", sql`jsonb_typeof(uncertainty_rule) = 'object'::text`),
+	check("plan_approval_revisions_units_check", sql`units <> ''::text`),
+	check("plan_approval_revisions_workload_check", sql`workload <> ''::text`),
+	check("plan_approval_revisions_workspace_id_check", sql`workspace_id <> ''::text`),
+	primaryKey({ columns: [table.approvalId], name: "plan_approval_revisions_pkey"}),
+
+]);
+
 export const planAuditsInHarnessShared = harnessShared.table("plan_audits", {
 	workspaceId: text("workspace_id").notNull(),
 	harnessSlug: text("harness_slug").notNull(),
@@ -9987,6 +10118,7 @@ export const planWorkPrivateHeadsInHarnessShared = harnessShared.table("plan_wor
 	commitSha: text("commit_sha").notNull(),
 	acknowledgedBy: text("acknowledged_by").notNull(),
 	acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	treeHash: text("tree_hash"),
 }, (table) => [
 	uniqueIndex("plan_work_private_heads_commit_uniq").using("btree", table.commitSha.asc().nullsLast().op("text_ops")),
 	foreignKey({
@@ -9997,6 +10129,7 @@ export const planWorkPrivateHeadsInHarnessShared = harnessShared.table("plan_wor
 	primaryKey({ columns: [table.allocationId, table.commitSha], name: "plan_work_private_heads_pkey"}),
 	check("plan_work_private_heads_acknowledged_by_check", sql`acknowledged_by <> ''::text`),
 	check("plan_work_private_heads_commit_sha_check", sql`commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
+	check("plan_work_private_heads_tree_hash_check", sql`tree_hash ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
 ]);
 
 export const pluginAuditLogInHarnessShared = harnessShared.table("plugin_audit_log", {
