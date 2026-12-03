@@ -14646,13 +14646,16 @@ export const workItemDepsInHarnessShared = harnessShared.table("work_item_deps",
 	createdBy: text("created_by"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	satisfaction: text().default('settled').notNull(),
+	state: text().default('active').notNull(),
 }, (table) => [
 	index("work_item_deps_blocked_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.blockedKind.asc().nullsLast().op("text_ops"), table.blockedRef.asc().nullsLast().op("text_ops")),
 	index("work_item_deps_blocker_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.blockerKind.asc().nullsLast().op("text_ops"), table.blockerRef.asc().nullsLast().op("text_ops")),
 	uniqueIndex("work_item_deps_edge_uniq").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.blockedKind.asc().nullsLast().op("text_ops"), table.blockedRef.asc().nullsLast().op("text_ops"), table.blockerKind.asc().nullsLast().op("text_ops"), table.blockerRef.asc().nullsLast().op("text_ops"), table.depType.asc().nullsLast().op("text_ops")),
+	index("work_item_deps_proposed_blocker_idx").using("btree", table.blockerRef.asc().nullsLast().op("text_ops")).where(sql`(state = 'proposed'::text)`),
 	check("work_item_deps_endpoints_nonempty", sql`(blocked_kind <> ''::text) AND (blocked_ref <> ''::text) AND (blocker_kind <> ''::text) AND (blocker_ref <> ''::text)`),
 	check("work_item_deps_no_self", sql`NOT ((blocked_kind = blocker_kind) AND (blocked_ref = blocker_ref))`),
 	check("work_item_deps_satisfaction_check", sql`satisfaction = ANY (ARRAY['settled'::text, 'success'::text])`),
+	check("work_item_deps_state_check", sql`state = ANY (ARRAY['proposed'::text, 'active'::text])`),
 	check("work_item_deps_workspace_nonempty", sql`workspace_id <> ''::text`),
 ]);
 
