@@ -766,6 +766,7 @@ export const agentUsageSamplesInHarnessShared = harnessShared.table("agent_usage
 	index("agent_usage_samples_ws_jsonl_id_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.id.asc().nullsLast().op("int8_ops")).where(sql`(source = 'jsonl'::text)`),
 	index("agent_usage_samples_ws_role_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.role.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(role IS NOT NULL)`),
 	index("agent_usage_samples_ws_session_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.sessionId.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(session_id IS NOT NULL)`),
+	index("agent_usage_samples_ws_source_ingested_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.source.asc().nullsLast().op("text_ops"), table.ingestedAt.asc().nullsLast().op("int8_ops"), table.ts.asc().nullsLast()),
 	index("agent_usage_samples_ws_trigger_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.turnTrigger.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")).where(sql`(turn_trigger IS NOT NULL)`),
 	index("agent_usage_samples_ws_ts_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ts.desc().nullsFirst().op("int8_ops")),
 	pgPolicy("agent_usage_samples_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
@@ -4577,6 +4578,26 @@ export const experimentComparisonContractsInHarnessShared = harnessShared.table(
 }, (table) => [
 	primaryKey({ columns: [table.batteryId, table.workspaceId], name: "experiment_comparison_contracts_pkey"}),
 	check("experiment_comparison_contracts_contract_digest_check", sql`contract_digest ~ '^[0-9a-f]{64}$'::text`),
+]);
+
+export const experimentGradeCursorsInHarnessShared = harnessShared.table("experiment_grade_cursors", {
+	workspaceId: text("workspace_id").notNull(),
+	runId: text("run_id").notNull(),
+	generation: integer().notNull(),
+	consumer: text().notNull(),
+	cursor: text(),
+	partial: jsonb().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.workspaceId, table.runId],
+			foreignColumns: [experimentRunManifestsInHarnessShared.workspaceId, experimentRunManifestsInHarnessShared.runId],
+			name: "experiment_grade_cursors_workspace_id_run_id_fkey"
+		}),
+	primaryKey({ columns: [table.consumer, table.generation, table.runId, table.workspaceId], name: "experiment_grade_cursors_pkey"}),
+	check("experiment_grade_cursors_consumer_check", sql`(consumer <> ''::text) AND (octet_length(consumer) <= harness_shared.experiment_identity_limit())`),
+	check("experiment_grade_cursors_generation_check", sql`generation >= 1`),
+	check("experiment_grade_cursors_partial_check", sql`jsonb_typeof(partial) = 'object'::text`),
 ]);
 
 export const experimentManifestCasesInHarnessShared = harnessShared.table("experiment_manifest_cases", {
@@ -9226,7 +9247,7 @@ export const pipelineEventsInHarnessShared = harnessShared.table("pipeline_event
 	index("pipeline_events_slug_created_idx").using("btree", table.installSlug.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	index("pipeline_events_slug_kind_created_idx").using("btree", table.installSlug.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	pgPolicy("pipeline_events_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
-	check("pipeline_events_kind_check", sql`kind = ANY (ARRAY['git_sync'::text, 'merge_resolver'::text, 'content_fixer'::text, 'green_checkpoint'::text, 'green_checkpoint_fire'::text, 'gate_fire_drill'::text, 'deploy'::text, 'release_fixer'::text, 'green_checkpoint_repair_latency'::text, 'gate_invariants'::text, 'green_checkpoint_post_verdict'::text])`),
+	check("pipeline_events_kind_check", sql`kind = ANY (ARRAY['git_sync'::text, 'merge_resolver'::text, 'content_fixer'::text, 'green_checkpoint'::text, 'green_checkpoint_fire'::text, 'gate_fire_drill'::text, 'deploy'::text, 'release_fixer'::text, 'green_checkpoint_repair_latency'::text, 'gate_invariants'::text, 'green_checkpoint_post_verdict'::text, 'green_checkpoint_continuation'::text])`),
 	check("pipeline_events_slug_nonempty", sql`install_slug <> ''::text`),
 	check("pipeline_events_workspace_nonempty", sql`workspace_id <> ''::text`),
 ]);
