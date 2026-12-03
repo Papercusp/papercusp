@@ -53,6 +53,9 @@ BEGIN
   -- lookup must run only for proposed writes. Issue refs are a bare feature_id;
   -- feature refs are '<harness>#<feature_id>'. Split the ref so feature_id is
   -- compared to a constant (index-friendly) instead of concatenating per row.
+  -- Do NOT scope this lookup by workspace_id: edges are stored under the coord
+  -- workspace ('default', DEFAULT_COORD_WORKSPACE) while the items live in
+  -- their own workspace, so NEW.workspace_id never equals w.workspace_id.
   IF NEW.state = 'proposed' THEN
     IF NOT EXISTS (
       SELECT 1
@@ -71,8 +74,10 @@ BEGIN
 END
 $function$;
 
-DROP TRIGGER IF EXISTS work_item_deps_normalize_state_trg ON harness_shared.work_item_deps;
-CREATE TRIGGER work_item_deps_normalize_state_trg
+-- CREATE OR REPLACE TRIGGER (not DROP + CREATE): DROP TRIGGER takes an ACCESS
+-- EXCLUSIVE lock, which would also wait behind every open reader, including a
+-- long backup transaction. CREATE OR REPLACE only needs SHARE ROW EXCLUSIVE.
+CREATE OR REPLACE TRIGGER work_item_deps_normalize_state_trg
   BEFORE INSERT OR UPDATE OF state, blocker_ref ON harness_shared.work_item_deps
   FOR EACH ROW EXECUTE FUNCTION harness_shared.work_item_deps_normalize_state();
 
@@ -91,8 +96,9 @@ BEGIN
 END
 $function$;
 
-DROP TRIGGER IF EXISTS work_items_activate_proposed_deps_trg ON harness_shared.work_items;
-CREATE TRIGGER work_items_activate_proposed_deps_trg
+-- work_items is written constantly; SHARE ROW EXCLUSIVE (CREATE OR REPLACE)
+-- lets readers continue while this applies, unlike DROP TRIGGER.
+CREATE OR REPLACE TRIGGER work_items_activate_proposed_deps_trg
   AFTER UPDATE OF admission ON harness_shared.work_items
   FOR EACH ROW
   WHEN (OLD.admission = 'pending' AND NEW.admission IS DISTINCT FROM 'pending')
