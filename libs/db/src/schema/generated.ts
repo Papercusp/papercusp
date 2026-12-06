@@ -2028,6 +2028,7 @@ export const codeIntelPushesInHarnessShared = harnessShared.table("code_intel_pu
 	pushedAt: timestamp("pushed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	sourceRecord: jsonb("source_record"),
 }, (table) => [
+	index("code_intel_pushes_first_touch_prefix_idx").using("spgist", table.subject.asc().nullsLast().op("text_ops")).where(sql`(leg = 'first-touch'::text)`),
 	index("code_intel_pushes_leg_time_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.leg.asc().nullsLast().op("text_ops"), table.pushedAt.asc().nullsLast().op("timestamptz_ops")),
 	index("code_intel_pushes_turn_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops"), table.turnId.asc().nullsLast().op("text_ops")),
 	unique("code_intel_pushes_session_fact_key").on(table.epoch, table.leg, table.ownerId, table.subject, table.workspaceId),
@@ -5241,6 +5242,7 @@ export const gatewayRequestOutcomesInHarnessShared = harnessShared.table("gatewa
 	attemptAccountIds: jsonb("attempt_account_ids").default([]).notNull(),
 	autonomousUsage: jsonb("autonomous_usage"),
 	providerFileCalls: jsonb("provider_file_calls"),
+	codexExecParents: jsonb("codex_exec_parents"),
 }, (table) => [
 	index("gateway_request_outcomes_owner_time_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops"), table.requestTimestampMs.asc().nullsLast().op("int8_ops"), table.requestOrdinal.asc().nullsLast().op("int8_ops")),
 	index("gateway_request_outcomes_response_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.providerResponseId.asc().nullsLast().op("text_ops"), table.ownerId.asc().nullsLast().op("text_ops")).where(sql`(provider_response_id IS NOT NULL)`),
@@ -5252,6 +5254,7 @@ export const gatewayRequestOutcomesInHarnessShared = harnessShared.table("gatewa
 	check("gateway_request_outcomes_attempts_check", sql`attempts >= 0`),
 	check("gateway_request_outcomes_check", sql`finalized_at_ms >= request_timestamp_ms`),
 	check("gateway_request_outcomes_check1", sql`retention_expires_at_ms > recorded_at_ms`),
+	check("gateway_request_outcomes_codex_exec_parents_check", sql`jsonb_typeof(codex_exec_parents) = 'object'::text`),
 	check("gateway_request_outcomes_failovers_check", sql`failovers >= 0`),
 	check("gateway_request_outcomes_final_status_check", sql`(final_status IS NULL) OR ((final_status >= 100) AND (final_status <= 599))`),
 	check("gateway_request_outcomes_outcome_class_check", sql`outcome_class = ANY (ARRAY['ok'::text, 'client-error'::text, 'upstream-429'::text, 'upstream-error'::text, 'shed'::text, 'cancelled'::text, 'gateway-error'::text, 'unclassified'::text])`),
@@ -10119,6 +10122,116 @@ export const planWorkGroupMembersInHarnessShared = harnessShared.table("plan_wor
 	check("plan_work_group_members_user_nonempty", sql`member_user <> ''::text`),
 ]);
 
+export const planWorkHeadQueuePassesInHarnessShared = harnessShared.table("plan_work_head_queue_passes", {
+	passId: bigserial("pass_id", { mode: "bigint" }).primaryKey().notNull(),
+	queueKey: text("queue_key").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	watermark: bigint({ mode: "number" }).notNull(),
+	pageSize: integer("page_size").notNull(),
+	ok: boolean().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	considered: bigint({ mode: "number" }).array().default([]).notNull(),
+	failure: text(),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("plan_work_head_queue_passes_queue_idx").using("btree", table.queueKey.asc().nullsLast().op("text_ops"), table.passId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.queueKey],
+			foreignColumns: [planWorkHeadQueuesInHarnessShared.queueKey],
+			name: "plan_work_head_queue_passes_queue_key_fkey"
+		}).onDelete("restrict"),
+	check("plan_work_head_queue_passes_page_size_check", sql`page_size >= 1`),
+	primaryKey({ columns: [table.passId], name: "plan_work_head_queue_passes_pkey"}),
+
+]);
+
+export const planWorkHeadQueuesInHarnessShared = harnessShared.table("plan_work_head_queues", {
+	queueKey: text("queue_key").primaryKey().notNull(),
+	pageSize: integer("page_size").notNull(),
+	failedPageAlarmBound: integer("failed_page_alarm_bound").notNull(),
+	deferralPassLimit: integer("deferral_pass_limit").notNull(),
+	checkTimeoutMs: integer("check_timeout_ms").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	priorityClock: bigint("priority_clock", { mode: "number" }).default(0).notNull(),
+	writerHolder: text("writer_holder"),
+	writerUntil: timestamp("writer_until", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("plan_work_head_queues_check_timeout_ms_check", sql`check_timeout_ms > 0`),
+	check("plan_work_head_queues_deferral_pass_limit_check", sql`deferral_pass_limit >= 1`),
+	check("plan_work_head_queues_failed_page_alarm_bound_check", sql`(failed_page_alarm_bound >= 1) AND (failed_page_alarm_bound <= 10)`),
+	check("plan_work_head_queues_page_size_check", sql`page_size >= 1`),
+	primaryKey({ columns: [table.queueKey], name: "plan_work_head_queues_pkey"}),
+
+]);
+
+export const planWorkHeadSubmissionsInHarnessShared = harnessShared.table("plan_work_head_submissions", {
+	submissionId: bigserial("submission_id", { mode: "bigint" }).primaryKey().notNull(),
+	queueKey: text("queue_key").notNull(),
+	allocationId: uuid("allocation_id").notNull(),
+	commitSha: text("commit_sha").notNull(),
+	parentCommitSha: text("parent_commit_sha"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	queuePriority: bigint("queue_priority", { mode: "number" }).notNull(),
+	inputClosure: jsonb("input_closure").notNull(),
+	measuredInputs: jsonb("measured_inputs"),
+	disposition: text().default('eligible').notNull(),
+	dispositionReason: text("disposition_reason"),
+	dispositionBound: jsonb("disposition_bound"),
+	regradeCount: integer("regrade_count").default(0).notNull(),
+	materialInvalidations: integer("material_invalidations").default(0).notNull(),
+	deferredAt: timestamp("deferred_at", { withTimezone: true, mode: 'string' }),
+	deferredPasses: integer("deferred_passes").default(0).notNull(),
+	failedPageStreak: integer("failed_page_streak").default(0).notNull(),
+	alarmBound: integer("alarm_bound"),
+	alarmRaisedAt: timestamp("alarm_raised_at", { withTimezone: true, mode: 'string' }),
+	checkState: jsonb("check_state"),
+	approvedCommit: text("approved_commit"),
+	approvedTargetSha: text("approved_target_sha"),
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	publicationKey: text("publication_key"),
+	publishedTargetSha: text("published_target_sha"),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	receiptId: bigint("receipt_id", { mode: "number" }),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("plan_work_head_submissions_queue_idx").using("btree", table.queueKey.asc().nullsLast().op("text_ops"), table.disposition.asc().nullsLast().op("text_ops"), table.queuePriority.asc().nullsLast().op("int8_ops"), table.submissionId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.allocationId, table.commitSha],
+			foreignColumns: [planWorkPrivateHeadsInHarnessShared.allocationId, planWorkPrivateHeadsInHarnessShared.commitSha],
+			name: "plan_work_head_submissions_allocation_id_commit_sha_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.queueKey],
+			foreignColumns: [planWorkHeadQueuesInHarnessShared.queueKey],
+			name: "plan_work_head_submissions_queue_key_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.receiptId],
+			foreignColumns: [planWorkAdmissionReceiptsInHarnessShared.receiptId],
+			name: "plan_work_head_submissions_receipt_id_fkey"
+		}).onDelete("restrict"),
+	unique("plan_work_head_submissions_publication_key_key").on(table.publicationKey),
+	unique("plan_work_head_submissions_queue_key_allocation_id_commit_s_key").on(table.allocationId, table.commitSha, table.queueKey),
+	check("plan_work_head_submissions_alarm_bound_check", sql`(alarm_bound IS NULL) OR ((alarm_bound >= 1) AND (alarm_bound <= 10))`),
+	check("plan_work_head_submissions_check", sql`(disposition <> 'published'::text) OR ((published_at IS NOT NULL) AND (publication_key IS NOT NULL))`),
+	check("plan_work_head_submissions_check1", sql`(approved_commit IS NULL) OR (approved_commit = commit_sha)`),
+	check("plan_work_head_submissions_commit_sha_check", sql`commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text`),
+	check("plan_work_head_submissions_deferred_passes_check", sql`deferred_passes >= 0`),
+	check("plan_work_head_submissions_disposition_check", sql`disposition = ANY (ARRAY['eligible'::text, 'pending-checks'::text, 'held'::text, 'deferred'::text, 'admitted'::text, 'published'::text, 'not-admitted'::text])`),
+	check("plan_work_head_submissions_failed_page_streak_check", sql`failed_page_streak >= 0`),
+	check("plan_work_head_submissions_input_closure_check", sql`jsonb_typeof(input_closure) = 'object'::text`),
+	check("plan_work_head_submissions_material_invalidations_check", sql`material_invalidations >= 0`),
+	check("plan_work_head_submissions_parent_commit_sha_check", sql`(parent_commit_sha IS NULL) OR (parent_commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'::text)`),
+	check("plan_work_head_submissions_regrade_count_check", sql`regrade_count >= 0`),
+	primaryKey({ columns: [table.submissionId], name: "plan_work_head_submissions_pkey"}),
+
+]);
+
 export const planWorkIsolationAssessmentsInHarnessShared = harnessShared.table("plan_work_isolation_assessments", {
 	assessmentId: uuid("assessment_id").defaultRandom().primaryKey().notNull(),
 	assessorAllocationId: uuid("assessor_allocation_id").notNull(),
@@ -10726,6 +10839,7 @@ export const prReviewReportsInHarnessShared = harnessShared.table("pr_review_rep
 	costUsdCents: bigint("cost_usd_cents", { mode: "number" }).default(0).notNull(),
 	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
+	index("pr_review_reports_hunk_receipts_idx").using("gin", sql`((checks_observed -> 'hunkFindings'::text))`).where(sql`((checks_observed -> 'hunkFindings'::text) IS NOT NULL)`),
 	index("pr_review_reports_pr_idx").using("btree", table.workspaceId.asc().nullsLast().op("text_ops"), table.harnessSlug.asc().nullsLast().op("text_ops"), table.prNumber.asc().nullsLast().op("int4_ops"), table.reviewedAt.desc().nullsFirst().op("timestamptz_ops")),
 	primaryKey({ columns: [table.harnessSlug, table.headSha, table.prNumber, table.workspaceId], name: "pr_review_reports_pkey"}),
 	pgPolicy("pr_review_reports_workspace_isolation", { as: "permissive", for: "all", to: ["public"], using: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`, withCheck: sql`(workspace_id = current_setting('app.workspace_id'::text, true))`  }),
@@ -13691,6 +13805,33 @@ export const testExecutedSourcesInHarnessShared = harnessShared.table("test_exec
 	unique("test_executed_sources_proof_key").on(table.recordedGitDir, table.recordedSha, table.runContext, table.runnerIdentity, table.testFile, table.workspaceName),
 	check("test_executed_sources_count_matches", sql`module_count = cardinality(executed_modules)`),
 	check("test_executed_sources_sha_shape", sql`recorded_sha ~ '^[0-9a-f]{7,64}$'::text`),
+]);
+
+export const testPassReuseCandidateReceiptsInHarnessShared = harnessShared.table("test_pass_reuse_candidate_receipts", {
+	workspaceName: text("workspace_name").notNull(),
+	testFile: text("test_file").notNull(),
+	recordedSha: text("recorded_sha").notNull(),
+	runContext: text("run_context").notNull(),
+	recordedGitDir: text("recorded_git_dir").notNull(),
+	runnerIdentity: text("runner_identity").notNull(),
+	originalRunGroupId: text("original_run_group_id").notNull(),
+	originalRecordedAt: timestamp("original_recorded_at", { withTimezone: true, mode: 'string' }).notNull(),
+	candidateSha: text("candidate_sha").notNull(),
+	candidateRunGroupId: text("candidate_run_group_id").notNull(),
+	candidateWorkerIdentity: text("candidate_worker_identity").notNull(),
+	confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("test_pass_reuse_candidate_receipts_origin_idx").using("btree", table.workspaceName.asc().nullsLast().op("text_ops"), table.testFile.asc().nullsLast().op("text_ops"), table.recordedSha.asc().nullsLast().op("text_ops"), table.runContext.asc().nullsLast().op("text_ops"), table.recordedGitDir.asc().nullsLast().op("text_ops"), table.runnerIdentity.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.workspaceName, table.testFile, table.recordedSha, table.runContext, table.recordedGitDir, table.runnerIdentity],
+			foreignColumns: [testExecutedSourcesInHarnessShared.workspaceName, testExecutedSourcesInHarnessShared.testFile, testExecutedSourcesInHarnessShared.recordedSha, testExecutedSourcesInHarnessShared.runContext, testExecutedSourcesInHarnessShared.recordedGitDir, testExecutedSourcesInHarnessShared.runnerIdentity],
+			name: "test_pass_reuse_candidate_rec_workspace_name_test_file_rec_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.candidateRunGroupId, table.candidateSha, table.recordedGitDir, table.runContext, table.runnerIdentity, table.testFile, table.workspaceName], name: "test_pass_reuse_candidate_receipts_pkey"}),
+	check("test_pass_reuse_candidate_recei_candidate_worker_identity_check", sql`candidate_worker_identity <> ''::text`),
+	check("test_pass_reuse_candidate_receipts_candidate_run_group_id_check", sql`candidate_run_group_id <> ''::text`),
+	check("test_pass_reuse_candidate_receipts_candidate_sha_check", sql`candidate_sha ~ '^([0-9a-f]{40}|[0-9a-f]{64})$'::text`),
+	check("test_pass_reuse_candidate_receipts_original_run_group_id_check", sql`original_run_group_id <> ''::text`),
 ]);
 
 export const testRunsInHarnessShared = harnessShared.table("test_runs", {
