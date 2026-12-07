@@ -759,10 +759,13 @@ test('su.md persona spine carries all four sharpened directives (drift guard, P-
   // [OBSERVATION] — the capture-the-moment routing on the "File what you discover" bullet.
   assert.match(su, /Capture what you notice the\s+moment you notice it/);
   assert.match(su, /agent-insights doc/);
-  // WI-38401: DRAIN is the one explicit exception to the otherwise-unconditional
-  // suspected-defect rule, and only a direct blocker may mint one linked row.
-  assert.match(su, /Outside DRAIN, filing a suspected bug is unconditional/);
-  assert.match(su, /DRAIN is the explicit exception/);
+  // WI-38401: DRAIN (or membership of a goal's registered drain fleet) is the
+  // explicit exception to the suspected-defect filing rule, and only a direct
+  // blocker may mint one linked row. Outside it, suspected bugs with new
+  // reportable evidence are filed (exact tracked repeats are covered by the
+  // dispatcher's "already tracked" notice, so "unconditional" no longer holds).
+  assert.match(su, /while DRAIN is active, or while you are assigned as a member of\s+a goal's registered drain fleet/);
+  assert.match(su, /For other work, file suspected bugs with new reportable\s+evidence/);
   assert.match(su, /Only a defect that directly blocks the scoped drain may be filed/);
   assert.match(su, /linked to\s+the active drain item\/plan/);
   // [FLAG-ON] — the dangerous-set rule folded into the timidity bullet.

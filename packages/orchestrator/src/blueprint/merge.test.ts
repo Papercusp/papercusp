@@ -119,7 +119,7 @@ test('GOLDEN — historical builtins keep pre-P-019 bytes; the new named SU comp
   // Builtins AUTHORED after P-019 on top of the rule-driven merge, whose difference
   // from the historical array-replace rule is the intent. Each is asserted exactly
   // below instead; everything else must keep its pre-P-019 bytes.
-  const authoredUnderRules = new Set(['su', 'morning-ai-intelligence']);
+  const authoredUnderRules = new Set(['su', 'morning-ai-intelligence', 'su.drain-fleet-member']);
   const diffs: string[] = [];
   for (const id of ids.filter((entry) => !authoredUnderRules.has(entry))) {
     const path = builtinBlueprintPath(id);
@@ -140,6 +140,20 @@ test('GOLDEN — historical builtins keep pre-P-019 bytes; the new named SU comp
     ['domain', 'collaboration-stance', 'practice'],
     'the named SU root keeps its selected parent identities under the declared slot merge rule');
   assert.deepEqual(suRaw.slots, [], 'the historical array-replace rule would erase every parent slot');
+
+  // su.drain-fleet-member (2026-11-28) extends su.fleet-member, which fills the exclusive
+  // `fleet-posture` identity slot (D-013). The drain member must KEEP that inherited
+  // posture beside its own `practice` slot; array-replace would silently drop it.
+  // Exact lists on both sides, so any widening of either layer fails here.
+  const drainPath = builtinBlueprintPath('su.drain-fleet-member');
+  const drainRules = resolveLayers(readYaml(drainPath), resolveBuiltinExtends, drainPath).merged;
+  const drainRaw = resolveWithMergeRaw(readYaml(drainPath), resolveBuiltinExtends);
+  assert.deepEqual((drainRules.slots as Array<{ slot: string }>).map((entry) => entry.slot),
+    ['fleet-posture', 'practice'],
+    'the drain member keeps the inherited fleet-posture slot beside its own practice slot');
+  assert.deepEqual((drainRaw.slots as Array<{ slot: string }>).map((entry) => entry.slot),
+    ['practice'],
+    'the historical array-replace rule would drop the inherited fleet-posture slot');
 
   // morning-ai-intelligence (2026-10-08) declares its own dependencies.tools on top of
   // `research`. Under the setUnion rule it keeps research's read-only findings tools as
