@@ -22,8 +22,8 @@
       "resolved": "a3fdbde6807461124529229a2a10dd5308ca62f88825b56ecb3a46ff6ae1ca35"
     },
     "coding-factory": {
-      "source": "ead6699c5c4edaa153ea3bd8a27a00105575544138d3d76e5a0aef9ced2cc628",
-      "resolved": "c56e86e4e005e42a952bbc1839a776b89e748e6e6332fdac3a92315d2dbf2dbc"
+      "source": "3101c0450054edef905dd3b8d5145fe22ad5aa7f9b6659d2c1ca9424b145e194",
+      "resolved": "834151738f6ab5bfcf27e9ce675edc2f93ae567fdcc4aee5365a2831f697dc5a"
     },
     "coding-solo": {
       "source": "527d2269ae8faadc58f64c382d21a0fda2b95075c2acf12b8382e043463151cd",
@@ -75,7 +75,7 @@
     },
     "external-bench": {
       "source": "905282670ee200539171eebdff9969302ac95586e5b61d8a8e2413befff7b545",
-      "resolved": "fc465d70297ae7d5f3d06f0a61a05bdf3aa82b834aa6e0f25b565253ae542df3"
+      "resolved": "126eacfb7525f588e54e943101355d68289422fb3bbff9c2d3444d93f9ce7f27"
     },
     "fleet-ekg": {
       "source": "c246c8907861f82822e7c168fe098d365541499f15fb296d8954359af1976e0f",
@@ -122,8 +122,8 @@
       "resolved": "5c45973116b25ba7f920ddb0eb0ea1205c49a615db6d942eb8fad5d1f43f7011"
     },
     "morning-ai-intelligence": {
-      "source": "cb280f5a6847b6fa59dccfe96175052255755cba78d359d6c88e86bd1ed73ad2",
-      "resolved": "f89bae7a9b6d63822bf281be10e964d327386cbc8db564e41bb7cfc0c4ce8745"
+      "source": "354a9db396a9f884324a67719779f291494f224fbff4ed1eed3c715f7f8f408c",
+      "resolved": "599e9aa3db9b4a528d5a47a8c788fd2222e92b7faa4f1e64b3826f1d9523c5ad"
     },
     "negative-space": {
       "source": "11feadc348b63ac859a3c9bfbfcb167b4ff3659489cec6d7e8d0af27227b6c26",
